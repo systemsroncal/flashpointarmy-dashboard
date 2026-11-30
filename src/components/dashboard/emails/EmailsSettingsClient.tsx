@@ -134,6 +134,8 @@ const PREVIEW_SHORTCODES: Record<string, string> = {
   mission_update_preview_html:
     "<p>We published new guidance for local leaders. Sign in to read the full update and any attached resources.</p>",
   profile_url: "https://example.com/dashboard/mobilize/profile/demo",
+  group_name: "Alabama Chapter",
+  group_url: "https://example.com/dashboard/mobilize/groups/demo",
 };
 
 const TEMPLATE_LABELS: Record<string, string> = {
@@ -146,6 +148,7 @@ const TEMPLATE_LABELS: Record<string, string> = {
   certificate_request_rejected: "Certificate request rejected",
   mission_update_new: "New Mission Update",
   account_verified: "Account verified",
+  group_leader_assigned: "Group leader assigned",
 };
 
 type EmailLogSortKey =
@@ -189,6 +192,8 @@ const TEMPLATE_SHORTCODE_HINTS: Record<string, string> = {
     "{user_fullname}, {user_email}, {mission_update_title}, {mission_update_url}, {mission_update_preview_html}, {current_year}, {app_name}",
   account_verified:
     "{user_fullname}, {user_email}, {profile_url}, {current_year}, {app_name}",
+  group_leader_assigned:
+    "{user_fullname}, {user_email}, {group_name}, {group_url}, {current_year}, {app_name}",
 };
 
 function initialTabIndex(isSuperAdmin: boolean, initialTab?: string): number {

@@ -15,6 +15,7 @@ const ALLOWED_KEYS = new Set([
   "certificate_request_rejected",
   "mission_update_new",
   "account_verified",
+  "group_leader_assigned",
 ]);
 
 export async function PATCH(req: Request) {

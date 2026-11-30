@@ -5,6 +5,7 @@ import { loadTrainingGraduateBadgesForUsers } from "@/lib/courses/course-complet
 import { canAddMobilizeGroupMembers, isMobilizeSuperAdmin } from "@/lib/mobilize/mobilize-content-access";
 import { requireMobilizeRead } from "@/lib/mobilize/mobilize-api";
 import { syncPlatformRoleForMobilizeGroupLeader } from "@/lib/mobilize/sync-group-leader-platform-role";
+import { sendGroupLeaderAssignedEmail } from "@/lib/mail/send-group-leader-assigned-email";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -335,13 +336,17 @@ async function upsertApprovedGroupMember(
     if (existing.membership_status === "approved" && existing.member_role === targetRole) {
       return { status: "already_member" };
     }
+    const alreadyLeader =
+      existing.membership_status === "approved" && existing.member_role === "leader";
     const memberPatch: {
       membership_status: string;
       member_role: string;
       leader_terms_accepted_at?: string | null;
+      leader_terms_version?: number | null;
     } = { membership_status: "approved", member_role: targetRole };
-    if (targetRole === "leader") {
+    if (targetRole === "leader" && !alreadyLeader) {
       memberPatch.leader_terms_accepted_at = null;
+      memberPatch.leader_terms_version = null;
     }
     const { data, error } = await admin
       .from("mobilize_group_members")
@@ -353,6 +358,18 @@ async function upsertApprovedGroupMember(
     if (targetRole === "leader" || existing.member_role === "leader") {
       await syncPlatformRoleForMobilizeGroupLeader(admin, userId, targetRole);
     }
+    if (targetRole === "leader" && !alreadyLeader) {
+      const { data: group } = await admin
+        .from("mobilize_groups")
+        .select("name")
+        .eq("id", groupId)
+        .maybeSingle();
+      await sendGroupLeaderAssignedEmail(admin, {
+        userId,
+        groupId,
+        groupName: String(group?.name ?? "your group"),
+      });
+    }
     return { status: "added", row: data };
   }
 
@@ -363,13 +380,25 @@ async function upsertApprovedGroupMember(
       user_id: userId,
       member_role: targetRole,
       membership_status: "approved",
-      ...(targetRole === "leader" ? { leader_terms_accepted_at: null } : {}),
+      ...(targetRole === "leader"
+        ? { leader_terms_accepted_at: null, leader_terms_version: null }
+        : {}),
     })
     .select("*")
     .maybeSingle();
   if (insErr) return { status: "error", error: insErr.message };
   if (targetRole === "leader") {
     await syncPlatformRoleForMobilizeGroupLeader(admin, userId, "leader");
+    const { data: group } = await admin
+      .from("mobilize_groups")
+      .select("name")
+      .eq("id", groupId)
+      .maybeSingle();
+    await sendGroupLeaderAssignedEmail(admin, {
+      userId,
+      groupId,
+      groupName: String(group?.name ?? "your group"),
+    });
   }
   return { status: "added", row: inserted };
 }
