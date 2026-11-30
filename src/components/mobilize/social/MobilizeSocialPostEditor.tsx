@@ -192,11 +192,17 @@ export function MobilizeSocialPostEditor({
       try {
         const res = await fetch("/api/mobilize/my-groups");
         const json = (await res.json()) as {
-          groups?: { id: string; name: string; is_featured?: boolean; my_membership_status?: string | null }[];
+          groups?: {
+            id: string;
+            name: string;
+            is_featured?: boolean;
+            my_membership_status?: string | null;
+            parent_group_id?: string | null;
+          }[];
         };
         if (!res.ok) throw new Error();
         const approved = (json.groups ?? []).filter(
-          (g) => (g.my_membership_status ?? "approved") === "approved"
+          (g) => (g.my_membership_status ?? "approved") === "approved" && g.parent_group_id != null
         );
         const sorted = sortComposerGroupOptions(
           approved.map((g) => ({

@@ -25,7 +25,7 @@ export default async function GatheringsPageContent() {
     const { data } = await supabase
       .from("gatherings")
       .select(
-        "id, title, starts_at, status, slug, featured_image_url, is_virtual, virtual_url, location_manual, use_chapter_address, chapter:chapters(name, city, state, zip_code)"
+        "id, title, starts_at, status, slug, featured_image_url, gallery_image_urls, description_html, is_virtual, virtual_url, location_manual, use_chapter_address, chapter:chapters(name, city, state, zip_code)"
       )
       .eq("status", "published")
       .order("starts_at", { ascending: true });
@@ -39,6 +39,10 @@ export default async function GatheringsPageContent() {
         status: String(row.status),
         slug: (row.slug as string | null) ?? null,
         featured_image_url: (row.featured_image_url as string | null) ?? null,
+        gallery_image_urls: Array.isArray(row.gallery_image_urls)
+          ? (row.gallery_image_urls as string[])
+          : [],
+        description_html: (row.description_html as string | null) ?? null,
         is_virtual: Boolean(row.is_virtual),
         virtual_url: (row.virtual_url as string | null) ?? null,
         location_manual: (row.location_manual as string | null) ?? null,

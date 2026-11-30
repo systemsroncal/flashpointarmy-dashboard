@@ -341,6 +341,21 @@ body::-webkit-scrollbar-track {
   font-size: 16px !important;
 }
 
+/* Emoji categories are one nowrap row. The horizontal scrollbar sits between
+   the tabs and the search field and splits the dialog. Wrap them instead. */
+.tox .tox-dialog .tox-collection--horizontal {
+  flex-wrap: wrap;
+  overflow: hidden;
+  max-width: 100%;
+}
+.tox .tox-dialog .tox-collection--horizontal .tox-collection__group {
+  flex-wrap: wrap;
+}
+.tox .tox-dialog__body,
+.tox .tox-dialog__body-content {
+  overflow-x: hidden;
+}
+
 /* Plyr inside dialog: give the root a stable width (embed sizing comes from Plyr). */
 .event-video-plyr-mount .plyr {
   width: 100%;

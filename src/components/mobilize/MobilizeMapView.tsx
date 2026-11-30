@@ -169,6 +169,8 @@ function ClusterLayer({ markers }: { markers: MapMarkerPoint[] }) {
     }
     const mcg = (L as unknown as { markerClusterGroup: (opts?: object) => L.MarkerClusterGroup }).markerClusterGroup({
       chunkedLoading: true,
+      disableClusteringAtZoom: 4,
+      maxClusterRadius: 28,
     });
     for (const m of markers) {
       const mk = L.marker([m.lat, m.lng]);
