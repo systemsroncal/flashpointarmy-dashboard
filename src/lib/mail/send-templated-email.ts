@@ -13,7 +13,8 @@ export type TemplateKey =
   | "certificate_request_approved"
   | "certificate_request_rejected"
   | "mission_update_new"
-  | "account_verified";
+  | "account_verified"
+  | "group_leader_assigned";
 
 export type SendTemplatedEmailOptions = {
   triggeredByUserId?: string | null;

@@ -7,6 +7,7 @@ import SettingsIcon from "@mui/icons-material/Settings";
 import PolicyOutlinedIcon from "@mui/icons-material/PolicyOutlined";
 import ImageOutlinedIcon from "@mui/icons-material/ImageOutlined";
 import PersonAddAlt1OutlinedIcon from "@mui/icons-material/PersonAddAlt1Outlined";
+import FactCheckOutlinedIcon from "@mui/icons-material/FactCheckOutlined";
 import { Collapse, ListItem, ListItemButton, ListItemIcon, ListItemText } from "@mui/material";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -45,6 +46,12 @@ const TABS = [
     label: "Auto-follow",
     href: `${MOBILIZE_ADMIN_SETTINGS_HREF}?tab=auto-follow`,
     icon: <PersonAddAlt1OutlinedIcon />,
+  },
+  {
+    key: "leader-terms",
+    label: "Leader terms",
+    href: `${MOBILIZE_ADMIN_SETTINGS_HREF}?tab=leader-terms`,
+    icon: <FactCheckOutlinedIcon />,
   },
 ] as const;
 

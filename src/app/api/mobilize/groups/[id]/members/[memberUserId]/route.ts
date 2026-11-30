@@ -6,6 +6,7 @@ import {
 } from "@/lib/mobilize/mobilize-content-access";
 import { requireMobilizeRead } from "@/lib/mobilize/mobilize-api";
 import { syncPlatformRoleForMobilizeGroupLeader } from "@/lib/mobilize/sync-group-leader-platform-role";
+import { sendGroupLeaderAssignedEmail } from "@/lib/mail/send-group-leader-assigned-email";
 
 type Ctx = { params: Promise<{ id: string; memberUserId: string }> };
 
@@ -203,11 +204,17 @@ export async function PATCH(req: Request, ctx: Ctx) {
       }
     }
 
-    const memberPatch: { member_role: string; leader_terms_accepted_at?: string | null } = {
+    const promotedToLeader = body.member_role === "leader" && target.member_role !== "leader";
+    const memberPatch: {
+      member_role: string;
+      leader_terms_accepted_at?: string | null;
+      leader_terms_version?: number | null;
+    } = {
       member_role: body.member_role,
     };
-    if (body.member_role === "leader") {
+    if (promotedToLeader) {
       memberPatch.leader_terms_accepted_at = null;
+      memberPatch.leader_terms_version = null;
     }
 
     const { data, error } = await auth.admin
@@ -228,6 +235,20 @@ export async function PATCH(req: Request, ctx: Ctx) {
     );
     if (!sync.ok) {
       return NextResponse.json({ error: sync.error, membership: data }, { status: 500 });
+    }
+
+    if (promotedToLeader) {
+      const { data: group } = await auth.admin
+        .from("mobilize_groups")
+        .select("name")
+        .eq("id", id)
+        .maybeSingle();
+      await sendGroupLeaderAssignedEmail(auth.admin, {
+        userId: memberUserId,
+        groupId: id,
+        groupName: String(group?.name ?? "your group"),
+        triggeredByUserId: auth.userId,
+      });
     }
 
     return NextResponse.json({ membership: data });

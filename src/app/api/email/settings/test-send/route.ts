@@ -16,6 +16,7 @@ const ALLOWED = new Set<TemplateKey>([
   "certificate_request_rejected",
   "mission_update_new",
   "account_verified",
+  "group_leader_assigned",
 ]);
 
 const DEMO_SHORTCODES = {
@@ -38,6 +39,8 @@ const DEMO_SHORTCODES = {
   mission_update_preview_html:
     "<p>We published new guidance for local leaders. Sign in to read the full update and any attached resources.</p>",
   profile_url: "https://example.com/dashboard/mobilize/profile/demo",
+  group_name: "Alabama Chapter",
+  group_url: "https://example.com/dashboard/mobilize/groups/demo",
 };
 
 export async function POST(req: Request) {
