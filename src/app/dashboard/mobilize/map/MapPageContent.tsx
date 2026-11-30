@@ -382,7 +382,7 @@ export default function MobilizeMapPageContent() {
         sx={{ mb: 2, flexShrink: 0 }}
       >
         <Box sx={{ width: "100%", maxWidth: 720 }}>
-          <Typography variant="h4" fontWeight={700} sx={{ display: { xs: "none", md: "block" } }}>
+          <Typography variant="h4" fontWeight={700} sx={{ display: { xs: "none", md: "block" }, color: "#0d0d0d" }}>
             Chapters
           </Typography>
           <Typography
@@ -434,8 +434,8 @@ export default function MobilizeMapPageContent() {
         onChange={(_, v: BrowseTab) => setBrowseTab(v)}
         sx={{ mb: 2, minHeight: 40, flexShrink: 0 }}
       >
-        <Tab value="chapters" label="Select Your Chapter" sx={{ textTransform: "none", fontWeight: 700, minHeight: 40 }} />
-        <Tab value="groups" label="All Groups" sx={{ textTransform: "none", fontWeight: 700, minHeight: 40 }} />
+        <Tab value="chapters" label="Select your state" sx={{ textTransform: "none", fontWeight: 700, minHeight: 40, color: "#0d0d0d" }} />
+        <Tab value="groups" label="All Groups" sx={{ textTransform: "none", fontWeight: 700, minHeight: 40, color: "#0d0d0d" }} />
       </Tabs>
       {SHOW_SEARCH_ORIGIN ? (
       <Stack direction={{ xs: "column", lg: "row" }} spacing={1} sx={{ mb: 2 }} alignItems={{ lg: "center" }}>
@@ -535,10 +535,10 @@ export default function MobilizeMapPageContent() {
         }}
       >
         <Box sx={{ minWidth: 0, display: "flex", flexDirection: "column", ...mobilizeFlexFillSx }}>
-          <Typography variant="subtitle2" sx={{ mb: 1, flexShrink: 0 }}>
+          <Typography variant="subtitle2" sx={{ mb: 1, flexShrink: 0, color: "#111" }}>
             {browseTab === "groups"
               ? `All Groups (${sorted.length})`
-              : `Select Your Chapter (${sorted.length})`}
+              : `Select your state (${sorted.length})`}
           </Typography>
           <MobilizeGroupsBrowseTable
             groups={sorted}
@@ -578,7 +578,7 @@ export default function MobilizeMapPageContent() {
             markers={markers}
             fill
             center={mapCenter}
-            zoom={searchOrigin ? 9 : 4}
+            zoom={searchOrigin ? 8 : 3}
             searchOrigin={mapSearchOrigin}
             recenterNonce={recenterNonce}
           />
