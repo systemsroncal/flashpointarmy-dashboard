@@ -32,7 +32,8 @@ export function isMobilizeCoverHeroPath(pathname: string): boolean {
   const groupPrefix = `${MOBILIZE_PREFIX}/groups/`;
   if (pathname.startsWith(groupPrefix)) {
     const rest = pathname.slice(groupPrefix.length).replace(/\/$/, "");
-    return rest.length > 0;
+    // Group profile only. Nested routes such as /groups/:id/groups keep the solid header.
+    return rest.length > 0 && !rest.includes("/");
   }
   return false;
 }

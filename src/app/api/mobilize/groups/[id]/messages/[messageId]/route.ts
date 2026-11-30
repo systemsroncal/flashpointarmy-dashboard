@@ -4,6 +4,7 @@ import { loadMobilizeImageUploadLimits } from "@/lib/mobilize/image-upload-limit
 import { canManageMobilizeGroupContent, canPinMobilizeGroupMessage, isMobilizeSuperAdmin } from "@/lib/mobilize/mobilize-content-access";
 import { requireMobilizeRead } from "@/lib/mobilize/mobilize-api";
 import {
+  feedPostHasVisibleContent,
   normalizeFeedContent,
   validateMobilizeFeedPostLength,
 } from "@/lib/mobilize/social/sanitize-feed-html";
@@ -107,13 +108,17 @@ export async function PATCH(req: Request, ctx: Ctx) {
   }
 
   const nextContent = typeof patch.content === "string" ? patch.content : String(msg.content ?? "").trim();
+  const nextHtml =
+    typeof patch.content_html === "string"
+      ? patch.content_html
+      : ((msg as { content_html?: string | null }).content_html ?? null);
   const nextImages = Array.isArray(patch.image_urls)
     ? (patch.image_urls as string[])
     : Array.isArray((msg as { image_urls?: string[] }).image_urls)
       ? ((msg as { image_urls: string[] }).image_urls ?? [])
       : [];
-  if (!nextContent && !nextImages.length) {
-    return NextResponse.json({ error: "Add text or at least one image." }, { status: 400 });
+  if (!feedPostHasVisibleContent({ content: nextContent, content_html: nextHtml }, nextImages.length)) {
+    return NextResponse.json({ error: "Add text, a video, or at least one image." }, { status: 400 });
   }
 
   if ("comments_policy" in body && (isLeader || isSuperAdmin)) {
