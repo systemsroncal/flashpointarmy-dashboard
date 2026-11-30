@@ -156,7 +156,7 @@ function HtmlFragment({
         "& .mobilize-link-preview": { mt: 1, mb: 0.25 },
         "& .mobilize-link-preview__card": {
           display: "flex",
-          flexDirection: { xs: "column", sm: "row" },
+          flexDirection: "column",
           textDecoration: "none",
           color: "inherit",
           border: "1px solid rgba(0,0,0,0.12)",
@@ -165,8 +165,10 @@ function HtmlFragment({
           "&:hover .mobilize-link-preview__title": { textDecoration: "underline" },
         },
         "& .mobilize-link-preview__image": {
-          width: { xs: "100%", sm: 168 },
-          height: { xs: 140, sm: 112 },
+          width: "100%",
+          height: "auto",
+          maxHeight: 280,
+          aspectRatio: "1.91 / 1",
           objectFit: "cover",
           flexShrink: 0,
           display: "block",

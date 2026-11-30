@@ -26,7 +26,6 @@ import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
 import PublicOutlinedIcon from "@mui/icons-material/PublicOutlined";
-import PhotoCameraOutlinedIcon from "@mui/icons-material/PhotoCameraOutlined";
 import WorkspacePremiumOutlinedIcon from "@mui/icons-material/WorkspacePremiumOutlined";
 import {
   Alert,
@@ -947,39 +946,6 @@ export function UserProfileDrawer({
                     <Typography sx={{ fontWeight: 700, mb: 0.5, textAlign: "center" }}>
                       Edit profile
                     </Typography>
-                    <Box>
-                      <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 0.75 }}>
-                        Cover photo
-                      </Typography>
-                      <Box
-                        sx={{
-                          position: "relative",
-                          borderRadius: 1.5,
-                          overflow: "hidden",
-                          height: 88,
-                          backgroundImage: `linear-gradient(180deg, rgba(0,0,0,0.12) 0%, rgba(0,0,0,0.35) 100%), url(${coverSrc})`,
-                          backgroundSize: "cover",
-                          backgroundPosition: "center",
-                        }}
-                      />
-                      <Button
-                        type="button"
-                        size="small"
-                        variant="outlined"
-                        startIcon={
-                          coverUploading ? (
-                            <CircularProgress size={14} />
-                          ) : (
-                            <PhotoCameraOutlinedIcon fontSize="small" />
-                          )
-                        }
-                        disabled={coverUploading || saving}
-                        onClick={() => coverInputRef.current?.click()}
-                        sx={{ mt: 1, textTransform: "none" }}
-                      >
-                        Change cover
-                      </Button>
-                    </Box>
                     <FormControl>
                       <Typography variant="caption" color="text.secondary" sx={{ mb: 0.5, display: "block" }}>
                         Profile visibility

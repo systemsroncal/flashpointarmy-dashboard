@@ -80,7 +80,7 @@ export function MobilizeLinkPreviewComposerCard({
           rel="noopener noreferrer"
           sx={{
             display: "flex",
-            flexDirection: { xs: "column", sm: "row" },
+            flexDirection: "column",
             textDecoration: "none",
             color: "inherit",
             "&:hover .mobilize-link-preview-composer__title": { textDecoration: "underline" },
@@ -92,8 +92,10 @@ export function MobilizeLinkPreviewComposerCard({
               src={browserPreviewImageUrl(preview.imageUrl) ?? preview.imageUrl}
               alt=""
               sx={{
-                width: { xs: "100%", sm: 168 },
-                height: { xs: 140, sm: 112 },
+                width: "100%",
+                height: "auto",
+                maxHeight: 220,
+                aspectRatio: "1.91 / 1",
                 objectFit: "cover",
                 flexShrink: 0,
                 display: "block",
@@ -117,7 +119,7 @@ export function MobilizeLinkPreviewComposerCard({
             <Stack direction="row" alignItems="center" spacing={0.35} sx={{ mt: 0.75 }}>
               <OpenInNewIcon sx={{ fontSize: 14, color: muted }} />
               <Typography variant="caption" sx={{ color: muted }}>
-                {preview.siteName || new URL(preview.url).hostname.replace(/^www\./i, "")}
+                {new URL(preview.url).hostname.replace(/^www\./i, "")}
               </Typography>
             </Stack>
           </Box>

@@ -3,9 +3,11 @@
 import {
   VIDEO_BLOCK_CLASS,
   VIDEO_BLOCK_CONTENT_STYLE,
+  buildVideoBlockHtml,
   shortcodesToVideoBlocks,
   videoBlocksToShortcodes,
 } from "@/lib/media/video-embed-blocks";
+import { resolveVideoForPlyr } from "@/lib/media/resolve-plyr-video";
 import { optimizeContentImage } from "@/lib/media/optimize-image-client";
 import { extractPastedUrl } from "@/lib/mobilize/social/link-preview";
 import { Box, InputLabel, Typography } from "@mui/material";
@@ -257,12 +259,17 @@ export function GatheringDescriptionEditor({
           },
         });
       }
-      if (onPasteUrl) {
+      if (onPasteUrl || videoBlockPreview) {
         ed.on("PastePostProcess", (...args: unknown[]) => {
           const e = args[0] as { node?: HTMLElement } | undefined;
           const html = e?.node?.innerHTML ?? "";
           const url = extractPastedUrl(html);
-          if (url) onPasteUrl(url);
+          if (!url) return;
+          if (videoBlockPreview && resolveVideoForPlyr(url).kind === "youtube" && e?.node) {
+            e.node.innerHTML = buildVideoBlockHtml(url);
+            return;
+          }
+          if (url) onPasteUrl?.(url);
         });
       }
       if (imageUploadEndpoint) {

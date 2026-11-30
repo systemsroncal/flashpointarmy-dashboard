@@ -101,7 +101,7 @@ const MISSION_UPDATE_LINK_PREVIEW_SX = {
   mt: 1.25,
   "& .mobilize-link-preview__card": {
     display: "flex",
-    flexDirection: { xs: "column", sm: "row" },
+    flexDirection: "column",
     textDecoration: "none",
     color: "inherit",
     border: "1px solid rgba(255,255,255,0.15)",
@@ -111,8 +111,10 @@ const MISSION_UPDATE_LINK_PREVIEW_SX = {
     "&:hover .mobilize-link-preview__title": { textDecoration: "underline" },
   },
   "& .mobilize-link-preview__image": {
-    width: { xs: "100%", sm: 168 },
-    height: { xs: 140, sm: 112 },
+    width: "100%",
+    height: "auto",
+    maxHeight: 360,
+    aspectRatio: "1.91 / 1",
     objectFit: "cover",
     flexShrink: 0,
     display: "block",
@@ -174,10 +176,12 @@ function AnnouncementCollapsibleBody({
   html,
   useCollapse,
   mb = 0,
+  onExpand,
 }: {
   html: string;
   useCollapse: boolean;
   mb?: number;
+  onExpand?: () => void;
 }) {
   const { bodyHtml, previewHtml } = useMemo(() => splitHtmlLinkPreviews(html), [html]);
   const textHtml = useMemo(() => stripAnnouncementMediaFromHtml(bodyHtml), [bodyHtml]);
@@ -193,6 +197,10 @@ function AnnouncementCollapsibleBody({
     Boolean(firstMedia) ||
     Boolean(previewHtml.trim());
   const [userExpanded, setUserExpanded] = useState(false);
+  const expand = () => {
+    setUserExpanded(true);
+    onExpand?.();
+  };
 
   const clampSx = {
     display: "-webkit-box",
@@ -247,7 +255,7 @@ function AnnouncementCollapsibleBody({
         <Button
           size="small"
           type="button"
-          onClick={() => setUserExpanded(true)}
+          onClick={expand}
           sx={{ mt: 0.5, color: "primary.light", textTransform: "none", fontWeight: 600 }}
         >
           Read more
@@ -706,32 +714,37 @@ export function NotificationsAppClient({ canManage }: { canManage: boolean }) {
                         variant="outlined"
                         sx={{ borderColor: "rgba(255,255,255,0.25)", color: "grey.400" }}
                       />
-                      <Chip
-                        size="small"
-                        label={`Visible to: ${audienceChipLabel(normalizeAnnouncementAudience(row.audience), row.target_users)}`}
-                        variant="outlined"
-                        sx={{ borderColor: "rgba(129,140,248,0.45)", color: "primary.light" }}
-                      />
-                      {row.expires_at ? (
+                      {canManage ? (
                         <Chip
                           size="small"
-                          label={`Expires ${new Date(row.expires_at).toLocaleString()}`}
+                          label={`Visible to: ${audienceChipLabel(normalizeAnnouncementAudience(row.audience), row.target_users)}`}
                           variant="outlined"
-                          sx={{ borderColor: "rgba(255,255,255,0.25)", color: "grey.400" }}
+                          sx={{ borderColor: "rgba(129,140,248,0.45)", color: "primary.light" }}
                         />
-                      ) : (
-                        <Chip
-                          size="small"
-                          label="No expiry"
-                          variant="outlined"
-                          sx={{ borderColor: "rgba(255,255,255,0.2)", color: "grey.500" }}
-                        />
-                      )}
+                      ) : null}
+                      {canManage ? (
+                        row.expires_at ? (
+                          <Chip
+                            size="small"
+                            label={`Expires ${new Date(row.expires_at).toLocaleString()}`}
+                            variant="outlined"
+                            sx={{ borderColor: "rgba(255,255,255,0.25)", color: "grey.400" }}
+                          />
+                        ) : (
+                          <Chip
+                            size="small"
+                            label="No expiry"
+                            variant="outlined"
+                            sx={{ borderColor: "rgba(255,255,255,0.2)", color: "grey.500" }}
+                          />
+                        )
+                      ) : null}
                     </Stack>
                     <AnnouncementCollapsibleBody
                       html={row.description}
                       useCollapse={useCollapse}
                       mb={row.ctas?.length ? 2 : 0}
+                      onExpand={unread ? () => void setRead(row.id, true) : undefined}
                     />
 
                     {row.ctas?.length ? (
@@ -785,24 +798,6 @@ export function NotificationsAppClient({ canManage }: { canManage: boolean }) {
                   >
                     Share
                   </Button>
-                  {unread ? (
-                    <Button
-                      size="small"
-                      variant="outlined"
-                      onClick={() => void setRead(row.id, true)}
-                      sx={{
-                        color: "rgba(255,255,255,0.55)",
-                        borderColor: "rgba(255,255,255,0.28)",
-                        "&:hover": {
-                          color: "rgba(255,255,255,0.92)",
-                          borderColor: "rgba(255,255,255,0.55)",
-                          bgcolor: "rgba(255,255,255,0.06)",
-                        },
-                      }}
-                    >
-                      Mark as read
-                    </Button>
-                  ) : null}
                   <Button
                     size="small"
                     variant="outlined"

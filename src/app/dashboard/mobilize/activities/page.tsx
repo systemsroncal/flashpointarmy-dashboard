@@ -160,7 +160,13 @@ function ActivitiesInner() {
       >
         Deployment
       </Typography>
-      <Typography variant="body2" sx={dashboardLightPageIntroSx}>
+      <Typography
+        variant="body2"
+        sx={{
+          ...dashboardLightPageIntroSx,
+          px: { xs: 1.25, sm: 2.5 },
+        }}
+      >
         Mobilize events from your groups and public listings. Switch between list and month calendar; filter by My
         groups or All.
       </Typography>
