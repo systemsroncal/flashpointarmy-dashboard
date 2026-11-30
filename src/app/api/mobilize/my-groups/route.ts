@@ -24,8 +24,7 @@ export async function GET() {
   const { data: groupRows, error: gErr } = await auth.admin
     .from("mobilize_groups")
     .select("*")
-    .in("id", ids)
-    .not("parent_group_id", "is", null);
+    .in("id", ids);
 
   if (gErr) {
     return NextResponse.json({ error: gErr.message }, { status: 500 });
@@ -41,7 +40,9 @@ export async function GET() {
 
   const groups = (memberships ?? [])
     .map((m: Record<string, unknown>) => {
-      const g = byId.get(String(m.group_id)) as Record<string, unknown> & { id: string } | undefined;
+      const g = byId.get(String(m.group_id)) as
+        | (Record<string, unknown> & { id: string; name?: string; parent_group_id?: string | null })
+        | undefined;
       if (!g) return null;
       const e = extras.get(g.id);
       return {
@@ -54,7 +55,21 @@ export async function GET() {
         my_membership_status: e?.my_membership_status ?? null,
       };
     })
-    .filter(Boolean);
+    .filter((row): row is NonNullable<typeof row> => row != null)
+    .sort((a, b) => {
+      const rank = (row: {
+        parent_group_id?: string | null;
+        membership?: Record<string, unknown>;
+        name?: unknown;
+      }) => {
+        if (row.parent_group_id == null) return 0;
+        if (row.membership?.member_role === "leader") return 1;
+        return 2;
+      };
+      const byRank = rank(a) - rank(b);
+      if (byRank !== 0) return byRank;
+      return String(a.name ?? "").localeCompare(String(b.name ?? ""), undefined, { sensitivity: "base" });
+    });
 
   return NextResponse.json({ groups });
 }

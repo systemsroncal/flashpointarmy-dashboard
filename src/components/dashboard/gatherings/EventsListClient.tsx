@@ -29,6 +29,8 @@ export type EventListItem = {
   status: string;
   slug: string | null;
   featured_image_url: string | null;
+  gallery_image_urls?: string[] | null;
+  description_html?: string | null;
   is_virtual: boolean;
   virtual_url: string | null;
   location_manual: string | null;
@@ -40,6 +42,58 @@ export type EventListItem = {
     zip_code: string | null;
   } | null;
 };
+
+const EVENT_IMAGE_FALLBACK = "/favicon-fp-army.png";
+
+function firstHtmlImage(html: string | null | undefined): string | null {
+  if (!html) return null;
+  const match = html.match(/<img\b[^>]*\bsrc=["']([^"']+)["']/i);
+  const src = match?.[1]?.trim();
+  return src || null;
+}
+
+function eventListImage(event: EventListItem): string {
+  const gallery = (event.gallery_image_urls ?? []).find((url) => url.trim());
+  const raw = event.featured_image_url?.trim() || gallery || firstHtmlImage(event.description_html);
+  return publicAssetSrc(raw || EVENT_IMAGE_FALLBACK);
+}
+
+function EventListImage({ src, title, href }: { src: string; title: string; href: string }) {
+  const [current, setCurrent] = useState(src);
+  return (
+    <Box
+      component={Link}
+      href={href}
+      aria-label={`View ${title}`}
+      sx={{
+        display: "block",
+        lineHeight: 0,
+        borderRadius: 1,
+        overflow: "hidden",
+        bgcolor: "rgba(255,255,255,0.06)",
+        "&:hover img": { opacity: 0.92 },
+      }}
+    >
+      <Box
+        component="img"
+        src={current}
+        alt=""
+        onError={() => {
+          if (current !== EVENT_IMAGE_FALLBACK) setCurrent(EVENT_IMAGE_FALLBACK);
+        }}
+        sx={{
+          width: { xs: "100%", md: 140 },
+          height: { xs: 160, md: 105 },
+          borderRadius: 1,
+          objectFit: "cover",
+          display: "block",
+          bgcolor: "rgba(255,255,255,0.06)",
+          transition: "opacity 0.15s ease",
+        }}
+      />
+    </Box>
+  );
+}
 
 function formatEventDateTime(iso: string): string {
   return new Intl.DateTimeFormat("en-US", {
@@ -113,32 +167,11 @@ export function EventsListClient({
               alignItems: "center",
             }}
           >
-            <Box
-              component={Link}
+            <EventListImage
+              src={eventListImage(e)}
+              title={e.title}
               href={`/dashboard/gatherings/${e.id}`}
-              aria-label={`View ${e.title}`}
-              sx={{
-                display: "block",
-                lineHeight: 0,
-                borderRadius: 1,
-                overflow: "hidden",
-                "&:hover img": { opacity: 0.92 },
-              }}
-            >
-              <Box
-                component="img"
-                src={publicAssetSrc(e.featured_image_url || "/favicon.ico")}
-                alt=""
-                sx={{
-                  width: { xs: "100%", md: 140 },
-                  height: { xs: 160, md: 105 },
-                  borderRadius: 1,
-                  objectFit: "cover",
-                  bgcolor: "rgba(255,255,255,0.06)",
-                  transition: "opacity 0.15s ease",
-                }}
-              />
-            </Box>
+            />
             <Box>
               <Typography
                 component={Link}

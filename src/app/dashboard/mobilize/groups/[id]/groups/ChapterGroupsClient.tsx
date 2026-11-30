@@ -949,13 +949,16 @@ export default function ChapterGroupsClient({ chapterId }: { chapterId: string }
               }}
               sx={{
                 "& .MuiToggleButton-root": {
-                  borderColor: "rgba(0,0,0,0.15)",
-                  color: "text.secondary",
+                  borderColor: "rgba(0,0,0,0.22)",
+                  bgcolor: "#fff",
+                  color: "#111",
                   px: 1.25,
+                  "& .MuiSvgIcon-root": { color: "#111" },
                   "&.Mui-selected": {
-                    bgcolor: "rgba(0,0,0,0.06)",
-                    color: "text.primary",
+                    bgcolor: "rgba(0,0,0,0.08)",
+                    color: "#111",
                   },
+                  "&.Mui-selected .MuiSvgIcon-root": { color: "#111" },
                 },
               }}
             >

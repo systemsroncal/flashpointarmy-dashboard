@@ -35,6 +35,7 @@ export default function MyGroupsPage() {
           address: (g.address as string | null) ?? null,
           latitude: (g.latitude as number | null) ?? null,
           longitude: (g.longitude as number | null) ?? null,
+          parent_group_id: (g.parent_group_id as string | null) ?? null,
           cover_image_url: (g.cover_image_url as string | null) ?? null,
           member_count: typeof g.member_count === "number" ? g.member_count : Number(g.member_count) || 0,
           leader_names: Array.isArray(g.leader_names) ? (g.leader_names as string[]) : [],
@@ -72,9 +73,15 @@ export default function MyGroupsPage() {
           border: { xs: "none", sm: "1px solid rgba(0,0,0,0.06)" },
           p: { xs: 0, sm: 2, md: 2.5 },
           pt: { sm: 2, md: 2.5 },
+          pb: { xs: 3, sm: 4 },
           boxSizing: "border-box",
           width: "100%",
-          flex: 1,
+          flex: "1 1 auto",
+          minHeight: 0,
+          height: "auto",
+          maxHeight: "calc(100dvh - 7rem)",
+          overflowY: "auto",
+          overflowX: "hidden",
         })}
       >
         <Box

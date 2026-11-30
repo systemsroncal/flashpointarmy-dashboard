@@ -578,7 +578,7 @@ export default function MobilizeMapPageContent() {
             markers={markers}
             fill
             center={mapCenter}
-            zoom={searchOrigin ? 8 : 3}
+            zoom={searchOrigin ? 8 : 4}
             searchOrigin={mapSearchOrigin}
             recenterNonce={recenterNonce}
           />

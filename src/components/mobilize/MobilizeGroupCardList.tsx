@@ -93,7 +93,10 @@ export default function MobilizeGroupCardList({
     <ThemeProvider theme={mobilizePanelTheme}>
       <Stack spacing={1.25}>
         {groups.map((g) => {
-          const detailHref = `/dashboard/mobilize/groups/${g.id}`;
+          const detailHref =
+            g.parent_group_id == null
+              ? `/dashboard/mobilize/groups/${g.id}/groups`
+              : `/dashboard/mobilize/groups/${g.id}`;
           const cover = publicAssetSrc(mobilizeChapterCoverSrc(g.cover_image_url));
           const isMember = g.my_membership_status === "approved";
           const isPending = g.my_membership_status === "pending";
