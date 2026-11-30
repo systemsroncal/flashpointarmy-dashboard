@@ -766,14 +766,14 @@ export function MobilizeSocialPostEditor({
               </IconButton>
             </span>
           </Tooltip>
-          <Tooltip title="Add video">
+          <Tooltip title="Add youtube video">
             <span>
               <IconButton
                 size="small"
                 disabled={disabled || posting}
                 onClick={openVideoDialog}
                 sx={footerIconSx}
-                aria-label="Add video"
+                aria-label="Add youtube video"
               >
                 <VideocamOutlinedIcon fontSize="small" />
               </IconButton>
@@ -988,13 +988,13 @@ export function MobilizeSocialPostEditor({
           </IconButton>
         </span>
       </Tooltip>
-      <Tooltip title="Add video">
+      <Tooltip title="Add youtube video">
         <span>
           <IconButton
             size="small"
             disabled={disabled || posting}
             onClick={() => openComposer("video")}
-            aria-label="Add video"
+            aria-label="Add youtube video"
             sx={footerIconSx}
           >
             <VideocamOutlinedIcon fontSize="small" />

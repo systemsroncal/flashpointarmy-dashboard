@@ -177,7 +177,7 @@ export function splitHtmlLinkPreviews(html: string): { bodyHtml: string; preview
 export function appendLinkPreviewHtml(html: string, meta: LinkPreviewMeta): string {
   if (contentHasLinkPreview(html)) return html;
   const title = escapeHtml(meta.title?.trim() || meta.siteName || meta.url);
-  const host = escapeHtml(meta.siteName?.trim() || new URL(meta.url).hostname.replace(/^www\./i, ""));
+  const host = escapeHtml(new URL(meta.url).hostname.replace(/^www\./i, ""));
   const img = meta.imageUrl
     ? `<img class="mobilize-link-preview__image" src="${escapeAttr(meta.imageUrl)}" alt="" loading="lazy" />`
     : "";

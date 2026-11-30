@@ -64,7 +64,7 @@ export function VideoEmbedDialog({
         maxWidth="sm"
         PaperProps={{ sx: { borderRadius: 3 } }}
       >
-        <DialogTitle sx={{ fontWeight: 800 }}>{editing ? "Change video" : "Add a video"}</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 800 }}>{editing ? "Change video" : "Add video URL"}</DialogTitle>
         <DialogContent>
           <Stack spacing={1.25} sx={{ pt: 0.5 }}>
             <Typography variant="body2" color="text.secondary">

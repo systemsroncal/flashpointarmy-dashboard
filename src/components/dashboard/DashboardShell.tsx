@@ -335,7 +335,13 @@ const NAV: NavItem[] = [
     module: MODULE_SLUGS.movilization,
     icon: <FeedNavIcon />,
   },
-  // Groups is rendered as ChaptersGroupsNavGroup after Feed (not a flat link).
+  {
+    label: "National Map",
+    href: "/dashboard",
+    module: MODULE_SLUGS.nationalOverview,
+    icon: <DashboardOutlinedIcon />,
+  },
+  // Chapters / My Groups render after National Map (or after Feed when the map is hidden).
   {
     label: "Mission Updates",
     href: "/dashboard/notifications",
@@ -359,12 +365,6 @@ const NAV: NavItem[] = [
     href: MOBILIZE_ACTIVITIES_HREF,
     module: MODULE_SLUGS.movilization,
     icon: <EventAvailableOutlinedIcon />,
-  },
-  {
-    label: "National Map",
-    href: "/dashboard",
-    module: MODULE_SLUGS.nationalOverview,
-    icon: <DashboardOutlinedIcon />,
   },
   {
     label: "Profile",
@@ -823,6 +823,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       !MISSION_PIPELINE_HREFS.has(item.href) &&
       !PEOPLE_HREFS.has(item.href)
   );
+  const chaptersAnchorHref = visibleNav.some((item) => item.href === "/dashboard")
+    ? "/dashboard"
+    : MOBILIZE_HOME_HREF;
   const settingsHasActive =
     !isMissionPipelinePath(pathname) &&
     settingsNav.some((item) => isNavItemSelected(item, pathname));
@@ -1056,9 +1059,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           const href = resolveNavHref(item);
           const selected = isNavItemSelected({ ...item, href }, pathname);
 
-          // After Feed → Groups (Chapters / My Groups).
+          // Chapters / My Groups sit under National Map (second item), or under Feed when the map is hidden.
           const afterFeedGroups =
-            item.href === MOBILIZE_HOME_HREF && item.module === MODULE_SLUGS.movilization && canSeeMobilize ? (
+            item.href === chaptersAnchorHref && canSeeMobilize ? (
               <ChaptersGroupsNavGroup
                 key="chapters-groups"
                 onNavigate={closeMobileDrawer}
@@ -1823,22 +1826,33 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             </Box>
           ) : null}
           {mobileModuleTitleHeader ? (
-            <Typography
-              component="h1"
-              variant="h6"
-              noWrap
-              sx={{
-                flex: 1,
-                minWidth: 0,
-                fontWeight: 800,
-                fontSize: "1.35rem",
-                letterSpacing: "-0.02em",
-                lineHeight: 1.2,
-                color: "inherit",
-              }}
-            >
-              {mobileModuleTitle}
-            </Typography>
+            mobileModuleTitle === "Feed" ? (
+              <Box sx={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center" }}>
+                <Box
+                  component="img"
+                  src="/favicon-fp-army.png"
+                  alt="Feed"
+                  sx={{ width: 32, height: 32, objectFit: "contain", display: "block" }}
+                />
+              </Box>
+            ) : (
+              <Typography
+                component="h1"
+                variant="h6"
+                noWrap
+                sx={{
+                  flex: 1,
+                  minWidth: 0,
+                  fontWeight: 800,
+                  fontSize: "1.35rem",
+                  letterSpacing: "-0.02em",
+                  lineHeight: 1.2,
+                  color: "inherit",
+                }}
+              >
+                {mobileModuleTitle}
+              </Typography>
+            )
           ) : (
             <Box sx={{ flexGrow: 1 }} />
           )}
