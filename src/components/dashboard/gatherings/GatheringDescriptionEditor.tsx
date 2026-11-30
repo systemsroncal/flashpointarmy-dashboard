@@ -326,7 +326,7 @@ export function GatheringDescriptionEditor({
         promotion: false,
         statusbar: false,
         toolbar: false,
-        contextmenu: false,
+        contextmenu: false as const,
         plugins: ["autoresize", "emoticons", "lists", "link"].join(" "),
         placeholder: "Share your thoughts...",
         autoresize_bottom_margin: 4,
