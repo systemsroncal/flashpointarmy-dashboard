@@ -9,7 +9,6 @@ import {
 } from "@/lib/media/video-embed-blocks";
 import { resolveVideoForPlyr } from "@/lib/media/resolve-plyr-video";
 import { optimizeContentImage } from "@/lib/media/optimize-image-client";
-import { extractPastedUrl } from "@/lib/mobilize/social/link-preview";
 import { Box, InputLabel, Typography } from "@mui/material";
 import dynamic from "next/dynamic";
 import { useMemo } from "react";
@@ -115,7 +114,7 @@ export function GatheringDescriptionEditor({
       videoEmbedButton || videoBlockPreview
         ? {
             extended_valid_elements:
-              "div[class|data-video-url|data-mce-bogus|contenteditable|id|style],span[class|style|data-mce-bogus],img[class|src|alt|style]",
+              "div[class|style|id|contenteditable|data-video-url|data-mce-bogus]",
             verify_html: false,
             code_dialog_width: 900,
             code_dialog_height: 560,
@@ -149,6 +148,7 @@ export function GatheringDescriptionEditor({
       ui: { registry: { addButton: (id: string, spec: { text: string; tooltip: string; onAction: () => void }) => void } };
       execCommand: (cmd: string) => void;
       getBody: () => HTMLElement;
+      getDoc?: () => Document;
       dom: { select: (selector: string, scope?: HTMLElement) => HTMLElement[] };
       selection?: { select: (node: Node) => void };
       on: (event: string, cb: (...args: unknown[]) => void) => void;
@@ -259,17 +259,35 @@ export function GatheringDescriptionEditor({
           },
         });
       }
+      ed.on("init", () => {
+        const doc = ed.getDoc?.();
+        if (!doc) return;
+        doc.addEventListener(
+          "keydown",
+          (event) => {
+            const keyEvent = event as KeyboardEvent;
+            if (!(keyEvent.ctrlKey || keyEvent.metaKey)) return;
+            const key = keyEvent.key.toLowerCase();
+            if (key === "a" || key === "c" || key === "x" || key === "v" || key === "z" || key === "y") {
+              keyEvent.stopPropagation();
+            }
+          },
+          true
+        );
+      });
       if (onPasteUrl || videoBlockPreview) {
         ed.on("PastePostProcess", (...args: unknown[]) => {
           const e = args[0] as { node?: HTMLElement } | undefined;
-          const html = e?.node?.innerHTML ?? "";
-          const url = extractPastedUrl(html);
-          if (!url) return;
-          if (videoBlockPreview && resolveVideoForPlyr(url).kind === "youtube" && e?.node) {
-            e.node.innerHTML = buildVideoBlockHtml(url);
+          const node = e?.node;
+          if (!node) return;
+          const plain = (node.textContent || "").replace(/\s+/g, " ").trim();
+          if (!/^https?:\/\/\S+$/i.test(plain)) return;
+          const url = plain.replace(/[.,;:!?)]+$/g, "");
+          if (videoBlockPreview && resolveVideoForPlyr(url).kind === "youtube") {
+            node.innerHTML = buildVideoBlockHtml(url);
             return;
           }
-          if (url) onPasteUrl?.(url);
+          onPasteUrl?.(url);
         });
       }
       if (imageUploadEndpoint) {
@@ -291,8 +309,8 @@ export function GatheringDescriptionEditor({
     };
     if (isSocial) {
       const socialBodyStyle = socialDark
-        ? `body { font-family: ${BODY_FONTS}; font-size: 15px; line-height: 1.5; margin: 0; padding: 10px 12px; background: transparent; color: #e7e9ea; } p { margin: 0 0 0.5em 0; color: #e7e9ea; }`
-        : `body { font-family: ${BODY_FONTS}; font-size: 15px; line-height: 1.5; margin: 0; padding: 10px 12px; background: transparent; color: #0d0d0d; } p { margin: 0 0 0.5em 0; }`;
+        ? `body { font-family: ${BODY_FONTS}; font-size: 15px; line-height: 1.5; margin: 0; padding: 10px 12px; background: transparent; color: #e7e9ea; user-select: text; -webkit-user-select: text; } p { margin: 0 0 0.5em 0; color: #e7e9ea; }`
+        : `body { font-family: ${BODY_FONTS}; font-size: 15px; line-height: 1.5; margin: 0; padding: 10px 12px; background: transparent; color: #0d0d0d; user-select: text; -webkit-user-select: text; } p { margin: 0 0 0.5em 0; }`;
       const socialChrome = socialDark
         ? { skin: "oxide-dark" as const, content_css: "dark" as const }
         : {};
@@ -308,6 +326,7 @@ export function GatheringDescriptionEditor({
         promotion: false,
         statusbar: false,
         toolbar: false,
+        contextmenu: false,
         plugins: ["autoresize", "emoticons", "lists", "link"].join(" "),
         placeholder: "Share your thoughts...",
         autoresize_bottom_margin: 4,
@@ -320,10 +339,16 @@ export function GatheringDescriptionEditor({
         setup: registerEditorExtras,
         ...EMOJI_CONFIG,
         ...videoSchema,
-        ...(onPasteUrl
+        ...(onPasteUrl || videoBlockPreview
           ? {
-              extended_valid_elements:
-                "aside[class|data-link-url|data-mce-block|contenteditable],a[class|href|target|rel],img[class|src|alt|loading],strong,span",
+              extended_valid_elements: [
+                videoBlockPreview || videoEmbedButton
+                  ? "div[class|style|id|contenteditable|data-video-url|data-mce-bogus]"
+                  : "",
+                onPasteUrl ? "aside[class|data-link-url|data-mce-block|contenteditable]" : "",
+              ]
+                .filter(Boolean)
+                .join(","),
             }
           : {}),
         ...socialChrome,

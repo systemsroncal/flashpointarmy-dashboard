@@ -114,7 +114,6 @@ export const VIDEO_BLOCK_CONTENT_STYLE = `
   overflow: hidden;
   background: linear-gradient(135deg, #1f2937, #0f172a);
   cursor: pointer;
-  user-select: none;
 }
 .${VIDEO_BLOCK_CLASS}__thumb {
   display: block;

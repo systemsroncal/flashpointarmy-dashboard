@@ -65,9 +65,9 @@ const JOIN_ACTION_BUTTON_SX = {
   boxShadow: "none",
   px: 1.75,
   whiteSpace: "nowrap" as const,
-  bgcolor: "#e7f3ff",
-  color: "#1877f2",
-  "&:hover": { bgcolor: "#d8eaff", boxShadow: "none" },
+  bgcolor: "#d1eeff",
+  color: "#00206b",
+  "&:hover": { bgcolor: "#bfe4fb", color: "#00206b", boxShadow: "none" },
   "&.Mui-disabled": { bgcolor: "#f0f2f5", color: "rgba(0,0,0,0.4)" },
 };
 

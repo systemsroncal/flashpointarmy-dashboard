@@ -41,7 +41,7 @@ import { publicAssetSrc } from "@/lib/media/public-asset-url";
 import AttachFileOutlinedIcon from "@mui/icons-material/AttachFileOutlined";
 import CloseIcon from "@mui/icons-material/Close";
 import EmojiEmotionsOutlinedIcon from "@mui/icons-material/EmojiEmotionsOutlined";
-import VideocamOutlinedIcon from "@mui/icons-material/VideocamOutlined";
+import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import {
   Avatar,
@@ -111,6 +111,26 @@ type Props = {
   onCommentsPolicyChange?: (policy: MobilizePostCommentsPolicy) => void;
   children?: ReactNode;
 };
+
+function YoutubePlayIcon() {
+  return (
+    <Box
+      aria-hidden
+      sx={{
+        width: 22,
+        height: 16,
+        borderRadius: "4px",
+        bgcolor: "#ff0000",
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        flexShrink: 0,
+      }}
+    >
+      <PlayArrowIcon sx={{ color: "#fff", fontSize: 16, ml: "1px" }} />
+    </Box>
+  );
+}
 
 function plainTextLength(html: string): number {
   return html.replace(/<[^>]+>/g, "").trim().length;
@@ -775,7 +795,7 @@ export function MobilizeSocialPostEditor({
                 sx={footerIconSx}
                 aria-label="Add youtube video"
               >
-                <VideocamOutlinedIcon fontSize="small" />
+                <YoutubePlayIcon />
               </IconButton>
             </span>
           </Tooltip>
@@ -997,7 +1017,7 @@ export function MobilizeSocialPostEditor({
             aria-label="Add youtube video"
             sx={footerIconSx}
           >
-            <VideocamOutlinedIcon fontSize="small" />
+            <YoutubePlayIcon />
           </IconButton>
         </span>
       </Tooltip>
