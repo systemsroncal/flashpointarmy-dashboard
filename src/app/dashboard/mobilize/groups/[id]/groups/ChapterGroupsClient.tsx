@@ -64,7 +64,6 @@ import {
 import {
   mobilizeChapterDetailRootSx,
   mobilizeCreatePostButtonSx,
-  mobilizeJoinGroupButtonSx,
   mobilizeTableContainerSx,
 } from "@/lib/mobilize/mobilize-ui-surface";
 import { publicAssetSrc } from "@/lib/media/public-asset-url";
@@ -519,7 +518,7 @@ export default function ChapterGroupsClient({ chapterId }: { chapterId: string }
                   <Box
                     component="img"
                     src={cover}
-                    alt={g.name}
+                    alt=""
                     sx={{
                       width: "100%",
                       height: "100%",
@@ -563,14 +562,14 @@ export default function ChapterGroupsClient({ chapterId }: { chapterId: string }
                     component={Link}
                     href={detailHref}
                     fontWeight={700}
-                    color="text.primary"
                     noWrap
                     title={g.name}
                     sx={{
                       textDecoration: "none",
+                      color: "#111",
                       lineHeight: 1.25,
                       fontSize: { xs: "0.92rem", sm: "1rem" },
-                      "&:hover": { textDecoration: "underline" },
+                      "&:hover": { textDecoration: "underline", color: "#111" },
                       flex: 1,
                       minWidth: 0,
                     }}
@@ -602,9 +601,8 @@ export default function ChapterGroupsClient({ chapterId }: { chapterId: string }
                 ) : null}
                 <Typography
                   variant="caption"
-                  color="text.secondary"
                   noWrap
-                  sx={{ mt: { xs: 0, sm: "auto" } }}
+                  sx={{ mt: { xs: 0, sm: "auto" }, color: "#3d4148" }}
                 >
                   {listed ? "Listed" : "Link only"} · {g.member_count ?? 0} members · {enrollment}
                 </Typography>
@@ -633,7 +631,16 @@ export default function ChapterGroupsClient({ chapterId }: { chapterId: string }
                       variant="contained"
                       startIcon={<PersonAddIcon />}
                       onClick={() => void joinGroup(g.id)}
-                      sx={{ alignSelf: "flex-start", ...mobilizeJoinGroupButtonSx }}
+                      sx={{
+                        alignSelf: "flex-start",
+                        textTransform: "none",
+                        fontWeight: 700,
+                        borderRadius: 99,
+                        color: "#fff",
+                        bgcolor: "#146c36",
+                        boxShadow: "none",
+                        "&:hover": { bgcolor: "#0f5228", color: "#fff", boxShadow: "none" },
+                      }}
                     >
                       {groupJoinAutoApproves(g) ? "Join group" : "Request to join"}
                     </Button>
@@ -645,7 +652,15 @@ export default function ChapterGroupsClient({ chapterId }: { chapterId: string }
                       color="primary"
                       startIcon={<GroupAddIcon />}
                       onClick={() => setAddMemberGroup(g)}
-                      sx={{ alignSelf: "flex-start", textTransform: "none", borderRadius: 99 }}
+                      sx={{
+                        alignSelf: "flex-start",
+                        textTransform: "none",
+                        fontWeight: 700,
+                        borderRadius: 99,
+                        color: "#111",
+                        borderColor: "rgba(0,0,0,0.45)",
+                        "&:hover": { borderColor: "#111", bgcolor: "rgba(0,0,0,0.04)", color: "#111" },
+                      }}
                     >
                       Add member
                     </Button>
@@ -799,7 +814,15 @@ export default function ChapterGroupsClient({ chapterId }: { chapterId: string }
                               variant="contained"
                               startIcon={<PersonAddIcon />}
                               onClick={() => void joinGroup(g.id)}
-                              sx={mobilizeJoinGroupButtonSx}
+                              sx={{
+                                textTransform: "none",
+                                fontWeight: 700,
+                                borderRadius: 99,
+                                color: "#fff",
+                                bgcolor: "#146c36",
+                                boxShadow: "none",
+                                "&:hover": { bgcolor: "#0f5228", color: "#fff", boxShadow: "none" },
+                              }}
                             >
                               {groupJoinAutoApproves(g) ? "Join group" : "Request to join"}
                             </Button>
@@ -847,55 +870,51 @@ export default function ChapterGroupsClient({ chapterId }: { chapterId: string }
 
   return (
     <Box sx={mobilizeChapterDetailRootSx}>
-      <Stack
-        direction="row"
-        justifyContent="space-between"
-        alignItems="center"
-        sx={{ mb: 1.5, flexShrink: 0 }}
-        flexWrap="wrap"
-        gap={1}
+      <Button
+        component={Link}
+        href="/dashboard/mobilize/map"
+        startIcon={<ArrowBackIcon />}
+        size="small"
+        sx={{
+          display: { xs: "none", md: "inline-flex" },
+          mb: 1.5,
+          fontWeight: 700,
+          color: "#111",
+          alignSelf: "flex-start",
+        }}
       >
-        <Button
-          component={Link}
-          href="/dashboard/mobilize/map"
-          startIcon={<ArrowBackIcon />}
-          size="small"
-          color="primary"
-          sx={{ fontWeight: 600 }}
-        >
-          Back to states
-        </Button>
-        <Stack direction="row" spacing={1} alignItems="center">
-          {canCreate ? (
-            <Button
-              size="small"
-              variant="contained"
-              startIcon={<AddIcon />}
-              onClick={() => openCreateGroup()}
-              sx={{ fontWeight: 700, textTransform: "none" }}
-            >
-              Add group
-            </Button>
-          ) : null}
+        Back to states
+      </Button>
+
+      <Box sx={{ mb: 2, flexShrink: 0 }}>
+        <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1.5}>
+          <Typography
+            variant="h4"
+            fontWeight={800}
+            sx={{ letterSpacing: "-0.02em", lineHeight: 1.15, color: "#111", minWidth: 0 }}
+          >
+            {chapter.name}
+          </Typography>
           {canEditChapter ? (
             <Button
               size="small"
               variant="outlined"
               startIcon={<EditIcon />}
               onClick={() => openEditChapter()}
-              sx={{ fontWeight: 600 }}
+              sx={{
+                flexShrink: 0,
+                fontWeight: 700,
+                textTransform: "none",
+                color: "#111",
+                borderColor: "rgba(0,0,0,0.35)",
+                "&:hover": { borderColor: "#111", bgcolor: "rgba(0,0,0,0.04)", color: "#111" },
+              }}
             >
               Edit chapter
             </Button>
           ) : null}
         </Stack>
-      </Stack>
-
-      <Box sx={{ mb: 2, flexShrink: 0 }}>
-        <Typography variant="h4" fontWeight={800} sx={{ letterSpacing: "-0.02em", lineHeight: 1.15 }}>
-          {chapter.name}
-        </Typography>
-        <Typography variant="body1" color="text.secondary" sx={{ mt: 0.5 }}>
+        <Typography variant="body1" sx={{ mt: 0.5, color: "#3d4148" }}>
           Groups
         </Typography>
       </Box>
@@ -953,7 +972,15 @@ export default function ChapterGroupsClient({ chapterId }: { chapterId: string }
                 size="small"
                 startIcon={<AddIcon />}
                 onClick={() => openCreateGroup()}
-                sx={{ fontWeight: 700, textTransform: "none", whiteSpace: "nowrap" }}
+                sx={{
+                  fontWeight: 700,
+                  textTransform: "none",
+                  whiteSpace: "nowrap",
+                  color: "#fff",
+                  bgcolor: "#111",
+                  boxShadow: "none",
+                  "&:hover": { bgcolor: "#333", color: "#fff", boxShadow: "none" },
+                }}
               >
                 New group
               </Button>

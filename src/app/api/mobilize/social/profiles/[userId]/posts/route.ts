@@ -4,6 +4,7 @@ import { canViewMobilizeProfile } from "@/lib/mobilize/social/profile-access";
 import { resolveMobilizeAuthors } from "@/lib/mobilize/social/resolve-authors";
 import { summarizeReactions, type ReactionType } from "@/lib/mobilize/social/reaction-summary";
 import {
+  feedPostHasVisibleContent,
   normalizeFeedContent,
   validateMobilizeFeedPostLength,
 } from "@/lib/mobilize/social/sanitize-feed-html";
@@ -92,8 +93,8 @@ export async function POST(req: Request, ctx: Ctx) {
   const limits = await loadMobilizeImageUploadLimits(auth.admin);
   const image_urls =
     sanitizeSocialPostImageUrls(body.image_urls, limits.profile_image_max_count) ?? [];
-  if (!normalized.content && !image_urls.length) {
-    return NextResponse.json({ error: "Add text or at least one image." }, { status: 400 });
+  if (!feedPostHasVisibleContent(normalized, image_urls.length)) {
+    return NextResponse.json({ error: "Add text, a video, or at least one image." }, { status: 400 });
   }
 
   const { data, error } = await auth.admin

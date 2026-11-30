@@ -7,6 +7,7 @@ import { getMobilizeWallPostAccess } from "@/lib/mobilize/mobilize-wall-post-acc
 import { requireMobilizeRead } from "@/lib/mobilize/mobilize-api";
 import { enrichGroupMessages } from "@/lib/mobilize/social/enrich-group-messages";
 import {
+  feedPostHasVisibleContent,
   normalizeFeedContent,
   validateMobilizeFeedPostLength,
 } from "@/lib/mobilize/social/sanitize-feed-html";
@@ -91,8 +92,8 @@ export async function POST(req: Request, ctx: Ctx) {
   if (image_urls === null) {
     return NextResponse.json({ error: "Invalid image URLs." }, { status: 400 });
   }
-  if (!content && !image_urls.length) {
-    return NextResponse.json({ error: "Add text or at least one image." }, { status: 400 });
+  if (!feedPostHasVisibleContent({ content, content_html }, image_urls.length)) {
+    return NextResponse.json({ error: "Add text, a video, or at least one image." }, { status: 400 });
   }
 
   let comments_policy: "everyone" | "leaders_only" = "everyone";

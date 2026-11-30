@@ -4,6 +4,7 @@ import { sanitizeSocialPostImageUrls } from "@/lib/mobilize/announcement-images"
 import { requireMobilizeRead } from "@/lib/mobilize/mobilize-api";
 import { isMobilizeSuperAdmin } from "@/lib/mobilize/mobilize-content-access";
 import {
+  feedPostHasVisibleContent,
   normalizeFeedContent,
   validateMobilizeFeedPostLength,
 } from "@/lib/mobilize/social/sanitize-feed-html";
@@ -59,11 +60,15 @@ export async function PATCH(req: Request, ctx: Ctx) {
 
   const nextContent =
     typeof patch.content === "string" ? patch.content : (post.content as string);
+  const nextHtml =
+    typeof patch.content_html === "string"
+      ? patch.content_html
+      : ((post.content_html as string | null) ?? null);
   const nextImages = Array.isArray(patch.image_urls)
     ? (patch.image_urls as string[])
     : ((post.image_urls as string[]) ?? []);
-  if (!nextContent.trim() && !nextImages.length) {
-    return NextResponse.json({ error: "Add text or at least one image." }, { status: 400 });
+  if (!feedPostHasVisibleContent({ content: nextContent, content_html: nextHtml }, nextImages.length)) {
+    return NextResponse.json({ error: "Add text, a video, or at least one image." }, { status: 400 });
   }
 
   const { data, error } = await auth.admin

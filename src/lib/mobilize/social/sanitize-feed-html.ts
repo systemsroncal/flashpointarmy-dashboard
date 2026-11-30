@@ -1,4 +1,8 @@
-import { announcementPlainTextPreview } from "@/components/dashboard/notifications/announcement-video-markers";
+import {
+  announcementPlainTextPreview,
+  findAllVideoMarkers,
+} from "@/components/dashboard/notifications/announcement-video-markers";
+import { videoBlocksToShortcodes } from "@/lib/media/video-embed-blocks";
 import DOMPurify from "isomorphic-dompurify";
 
 export const MOBILIZE_FEED_POST_MAX_CHARS = 5000;
@@ -56,7 +60,8 @@ export function trimTrailingFeedHtml(html: string): string {
 
 /** Sanitize rich-text HTML before storing or rendering in mobilize feeds. */
 export function sanitizeFeedHtml(raw: string): string {
-  const sanitized = DOMPurify.sanitize(raw.trim(), FEED_HTML_OPTIONS).trim();
+  const withShortcodes = videoBlocksToShortcodes(raw.trim());
+  const sanitized = DOMPurify.sanitize(withShortcodes, FEED_HTML_OPTIONS).trim();
   return trimTrailingFeedHtml(sanitized);
 }
 
@@ -79,4 +84,13 @@ export function normalizeFeedContent(input: {
   }
   const content = String(input.content ?? "").trim();
   return { content, content_html: null };
+}
+
+/** A YouTube/Vimeo shortcode is a valid post even when the plain-text body is empty. */
+export function feedPostHasVisibleContent(
+  normalized: { content: string; content_html: string | null },
+  imageCount: number
+): boolean {
+  if (normalized.content.trim() || imageCount > 0) return true;
+  return findAllVideoMarkers(normalized.content_html ?? "").length > 0;
 }
