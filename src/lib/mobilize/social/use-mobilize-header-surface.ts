@@ -23,7 +23,7 @@ export function useMobilizeHeaderOnLightSurface(
 
   useEffect(() => {
     if (!enabled) {
-      setOnLightSurface(false);
+      setOnLightSurface(mode === "light");
       return;
     }
     if (mode === "light") {
