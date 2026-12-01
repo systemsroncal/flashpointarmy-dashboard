@@ -4,7 +4,7 @@ import { requireMobilizeRead } from "@/lib/mobilize/mobilize-api";
 export async function GET() {
   const auth = await requireMobilizeRead();
   if (auth instanceof NextResponse) return auth;
-  if (!auth.roleNames.includes("super_admin")) {
+  if (!auth.roleNames.includes("super_admin") && !auth.roleNames.includes("admin")) {
     return NextResponse.json({ error: "Forbidden." }, { status: 403 });
   }
 

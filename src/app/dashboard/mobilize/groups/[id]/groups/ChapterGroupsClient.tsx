@@ -869,7 +869,7 @@ export default function ChapterGroupsClient({ chapterId }: { chapterId: string }
   }
 
   return (
-    <Box sx={mobilizeChapterDetailRootSx}>
+    <Box sx={{ ...mobilizeChapterDetailRootSx, px: { xs: 2, sm: 0 } }}>
       <Button
         component={Link}
         href="/dashboard/mobilize/map"

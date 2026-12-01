@@ -943,7 +943,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     mobilizeViewerRoles,
     mobilizeAccessOpts
   );
-  const showMobilizeSettings = user.role_names.includes("super_admin");
+  const showMobilizeSettings =
+    user.role_names.includes("super_admin") || user.role_names.includes("admin");
   const profileHref = mobilizeMemberProfileHref(user.id);
 
   useEffect(() => {
@@ -1416,6 +1417,11 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                 }))}
                 onNavigate={closeMobileDrawer}
               />
+              {showMobilizeSettings ? (
+                <Suspense fallback={null}>
+                  <MobilizeSettingsNavGroup onNavigate={closeMobileDrawer} />
+                </Suspense>
+              ) : null}
             </Collapse>
           </>
         ) : null}
@@ -1478,11 +1484,6 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               />
             </ListItemButton>
           </ListItem>
-        ) : null}
-        {showMobilizeSettings && desktop ? (
-          <Suspense fallback={null}>
-            <MobilizeSettingsNavGroup onNavigate={closeMobileDrawer} />
-          </Suspense>
         ) : null}
         {showSidebarJourney ? (
           <Box sx={{ px: 1.5, pt: 1, pb: 0.5 }}>
