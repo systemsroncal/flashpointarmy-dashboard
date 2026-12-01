@@ -886,7 +886,7 @@ export default function ChapterGroupsClient({ chapterId }: { chapterId: string }
         Back to states
       </Button>
 
-      <Box sx={{ mb: 2, flexShrink: 0 }}>
+      <Box sx={{ mb: 2, flexShrink: 0, px: { xs: 2, sm: 2.5, md: 0 } }}>
         <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1.5}>
           <Typography
             variant="h4"
