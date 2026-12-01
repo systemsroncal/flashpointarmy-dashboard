@@ -5,6 +5,7 @@ import { publicAssetSrc } from "@/lib/media/public-asset-url";
 import ChatBubbleOutlineOutlinedIcon from "@mui/icons-material/ChatBubbleOutlineOutlined";
 import FavoriteIcon from "@mui/icons-material/Favorite";
 import PersonAddAlt1Icon from "@mui/icons-material/PersonAddAlt1";
+import BookmarkIcon from "@mui/icons-material/Bookmark";
 import PostAddOutlinedIcon from "@mui/icons-material/PostAddOutlined";
 import { Avatar, Box } from "@mui/material";
 import type { ReactNode } from "react";
@@ -17,6 +18,8 @@ const KIND_BADGE: Record<SocialAlertKind, { icon: ReactNode; bg: string }> = {
   comment_group_post: { icon: <ChatBubbleOutlineOutlinedIcon sx={{ fontSize: 12 }} />, bg: "#00ba7c" },
   followed_profile_post: { icon: <PostAddOutlinedIcon sx={{ fontSize: 12 }} />, bg: "#6b7280" },
   followed_group_post: { icon: <PostAddOutlinedIcon sx={{ fontSize: 12 }} />, bg: "#6b7280" },
+  bookmark_profile_post: { icon: <BookmarkIcon sx={{ fontSize: 12 }} />, bg: "#1877f2" },
+  bookmark_group_post: { icon: <BookmarkIcon sx={{ fontSize: 12 }} />, bg: "#1877f2" },
 };
 
 /** Short "3m / 5h / 2d" label, with the full date in a title attribute upstream. */

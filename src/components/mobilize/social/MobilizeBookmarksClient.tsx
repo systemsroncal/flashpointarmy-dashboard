@@ -16,10 +16,13 @@ import {
 import { SOCIAL_HUB_LIGHT_BG } from "@/lib/mobilize/social/social-hub-surface";
 import { mobilizeMobilePageRootSx } from "@/lib/mobilize/mobilize-ui-surface";
 import { mobilizePanelTheme } from "@/theme/mobilize-content-theme";
+import { useDashboardUser } from "@/contexts/DashboardUserContext";
 import { Box, CircularProgress, ThemeProvider, Typography } from "@mui/material";
 import { useCallback, useEffect, useState } from "react";
 
 export function MobilizeBookmarksClient() {
+  const me = useDashboardUser();
+  const viewerName = [me.first_name, me.last_name].filter(Boolean).join(" ") || me.display_name || me.email;
   const [posts, setPosts] = useState<UnifiedFeedPost[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -98,6 +101,13 @@ export function MobilizeBookmarksClient() {
                     commentConfig={commentConfig}
                     reactionUrl={reactionUrl}
                     showGroupBadge
+                    initiallyBookmarked
+                    viewerAvatarUrl={me.avatar_url}
+                    viewerDisplayName={viewerName}
+                    viewerUserId={me.id}
+                    onBookmarkChange={(saved) => {
+                      if (!saved) setPosts((prev) => prev.filter((item) => item.id !== post.id));
+                    }}
                   />
                 );
               })}

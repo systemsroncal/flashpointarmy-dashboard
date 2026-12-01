@@ -1,7 +1,9 @@
 "use client";
 
+import { MobilizeGroupLeaderTermsDialog } from "@/components/mobilize/MobilizeGroupLeaderTermsDialog";
 import {
   Box,
+  Button,
   CircularProgress,
   Table,
   TableBody,
@@ -10,7 +12,7 @@ import {
   TableRow,
   Typography,
 } from "@mui/material";
-import { useEffect, useState } from "react";
+import { useState, useEffect } from "react";
 
 type AcceptanceRow = {
   id: string;
@@ -34,6 +36,7 @@ export function MobilizeLeaderTermsAcceptances() {
   const [rows, setRows] = useState<AcceptanceRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -70,6 +73,19 @@ export function MobilizeLeaderTermsAcceptances() {
       <Typography variant="body2" sx={{ color: "#3d4148", mb: 2 }}>
         Date, time, and terms version recorded when a leader accepted the agreement.
       </Typography>
+      <Button
+        variant="outlined"
+        onClick={() => setPreviewOpen(true)}
+        sx={{ mb: 2, textTransform: "none", fontWeight: 700, color: "#111", borderColor: "#111" }}
+      >
+        Preview terms popup
+      </Button>
+      <MobilizeGroupLeaderTermsDialog
+        open={previewOpen}
+        preview
+        pending={[]}
+        onClose={() => setPreviewOpen(false)}
+      />
       {error ? (
         <Typography variant="body2" color="error">
           {error}
