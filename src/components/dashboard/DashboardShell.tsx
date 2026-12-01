@@ -677,6 +677,13 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const isMobilize =
     pathname.startsWith(MOBILIZE_PREFIX) &&
     canAccessMobilizeModule(user.role_names, mobilizeViewerRoles, mobilizeAccessOpts);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (isMobilize) root.classList.add("fp-native-page-scroll");
+    else root.classList.remove("fp-native-page-scroll");
+    return () => root.classList.remove("fp-native-page-scroll");
+  }, [isMobilize]);
   const onMobilizeProfilePage =
     isMobilize && pathname.startsWith(`${MOBILIZE_PREFIX}/profile/`);
   const onMobilizeCoverHeroPage =

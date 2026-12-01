@@ -15,6 +15,8 @@ type Props = {
   showRightRail?: boolean;
   /** Member profile on mobile: no outer card chrome (full-bleed under the slim app bar). */
   flushOnMobile?: boolean;
+  /** Let the window scrollbar move the page instead of an inner column. */
+  pageScroll?: boolean;
 };
 
 export function MobilizeSocialHubLayout({
@@ -22,17 +24,19 @@ export function MobilizeSocialHubLayout({
   sidebar = null,
   showRightRail = false,
   flushOnMobile = false,
+  pageScroll = false,
 }: Props) {
   return (
     <Box
       sx={{
         display: "flex",
         alignItems: "stretch",
-        flex: { xs: "0 0 auto", lg: 1 },
-        minHeight: { xs: "auto", lg: 0 },
+        flex: pageScroll ? "0 0 auto" : { xs: "0 0 auto", lg: 1 },
+        minHeight: pageScroll ? "auto" : { xs: "auto", lg: 0 },
+        height: pageScroll ? "auto" : undefined,
         bgcolor: SOCIAL_HUB_LIGHT_BG,
         borderRadius: flushOnMobile ? { xs: 0, sm: 2 } : 2,
-        overflow: { xs: "visible", lg: "hidden" },
+        overflow: pageScroll ? "visible" : { xs: "visible", lg: "hidden" },
         border: flushOnMobile
           ? { xs: "none", sm: "1px solid rgba(0,0,0,0.06)" }
           : "1px solid rgba(0,0,0,0.06)",
