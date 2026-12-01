@@ -36,6 +36,9 @@ export function MobilizeSettingsClient() {
       <Tabs
         value={tab}
         onChange={(_, v: SettingsTab) => setTab(v)}
+        variant="scrollable"
+        scrollButtons="auto"
+        allowScrollButtonsMobile
         sx={{
           mb: 2,
           borderBottom: 1,

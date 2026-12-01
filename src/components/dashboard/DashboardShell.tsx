@@ -126,6 +126,7 @@ import {
 import { SOCIAL_HUB_LIGHT_BG, TRUTH_HUB_TEXT } from "@/lib/mobilize/social/social-hub-surface";
 import { mobilizeDarkScrollbarSx } from "@/lib/ui/scrollbar-sx";
 import {
+  MOBILIZE_ADMIN_SETTINGS_HREF,
   MOBILIZE_BOOKMARKS_HREF,
   MOBILIZE_SOCIAL_SETTINGS_HREF,
 } from "@/lib/mobilize/mobilize-nav-config";
@@ -1366,6 +1367,30 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                 </ListItem>
               ) : null}
               {showMobilizeSettings ? (
+                <ListItem disablePadding sx={{ pl: 2.25, pr: 1 }}>
+                  <ListItemButton
+                    component={Link}
+                    href={`${MOBILIZE_ADMIN_SETTINGS_HREF}?tab=leader-terms`}
+                    selected={pathname.startsWith(MOBILIZE_ADMIN_SETTINGS_HREF)}
+                    onClick={closeMobileDrawer}
+                    sx={{ ...NAV_ITEM_TOUCH_SX, py: 0.65, pl: 1.5, borderRadius: 1 }}
+                  >
+                    <ListItemIcon sx={{ minWidth: 32, color: "rgba(255,255,255,0.88)" }}>
+                      <FactCheckOutlinedIcon fontSize="small" />
+                    </ListItemIcon>
+                    <ListItemText
+                      primary="Leader terms"
+                      primaryTypographyProps={{
+                        variant: "body2",
+                        fontWeight: 600,
+                        fontSize: "0.82rem",
+                        color: "rgba(255,255,255,0.88)",
+                      }}
+                    />
+                  </ListItemButton>
+                </ListItem>
+              ) : null}
+              {showMobilizeSettings ? (
                 <Suspense fallback={null}>
                   <MobilizeSettingsNavGroup onNavigate={closeMobileDrawer} />
                 </Suspense>
@@ -1417,6 +1442,30 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                 }))}
                 onNavigate={closeMobileDrawer}
               />
+              {showMobilizeSettings ? (
+                <ListItem disablePadding sx={{ pl: 2.25, pr: 1 }}>
+                  <ListItemButton
+                    component={Link}
+                    href={`${MOBILIZE_ADMIN_SETTINGS_HREF}?tab=leader-terms`}
+                    selected={pathname.startsWith(MOBILIZE_ADMIN_SETTINGS_HREF)}
+                    onClick={closeMobileDrawer}
+                    sx={{ ...NAV_ITEM_TOUCH_SX, py: 0.65, pl: 1.5, borderRadius: 1 }}
+                  >
+                    <ListItemIcon sx={{ minWidth: 32, color: "rgba(255,255,255,0.88)" }}>
+                      <FactCheckOutlinedIcon fontSize="small" />
+                    </ListItemIcon>
+                    <ListItemText
+                      primary="Leader terms"
+                      primaryTypographyProps={{
+                        variant: "body2",
+                        fontWeight: 600,
+                        fontSize: "0.82rem",
+                        color: "rgba(255,255,255,0.88)",
+                      }}
+                    />
+                  </ListItemButton>
+                </ListItem>
+              ) : null}
               {showMobilizeSettings ? (
                 <Suspense fallback={null}>
                   <MobilizeSettingsNavGroup onNavigate={closeMobileDrawer} />
