@@ -76,12 +76,11 @@ export default function MyGroupsPage() {
           pb: { xs: 3, sm: 4 },
           boxSizing: "border-box",
           width: "100%",
-          flex: "1 1 auto",
+          flex: "0 0 auto",
           minHeight: 0,
           height: "auto",
-          maxHeight: "calc(100dvh - 7rem)",
-          overflowY: "auto",
-          overflowX: "hidden",
+          maxHeight: "none",
+          overflow: "visible",
         })}
       >
         <Box
