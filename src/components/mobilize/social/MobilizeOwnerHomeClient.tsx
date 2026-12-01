@@ -324,10 +324,11 @@ export function MobilizeOwnerHomeClient() {
         <MobilizeSocialHubContent tone="light" pageScroll>
           <Box
             sx={{
-              flex: 1,
+              flex: "0 0 auto",
               minWidth: 0,
               display: "flex",
               flexDirection: "column",
+              alignSelf: "center",
               width: "100%",
               maxWidth: 685,
               mx: "auto",

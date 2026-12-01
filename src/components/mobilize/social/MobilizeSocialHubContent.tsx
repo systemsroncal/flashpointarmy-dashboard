@@ -43,7 +43,9 @@ export function MobilizeSocialHubContent({ children, tone = "light", pageScroll 
     <ThemeProvider theme={mobilizePanelTheme}>
       <Box
         sx={{
-          flex: pageScroll ? "0 0 auto" : 1,
+          flex: pageScroll ? "1 1 auto" : 1,
+          width: pageScroll ? "100%" : undefined,
+          alignSelf: pageScroll ? "stretch" : undefined,
           minWidth: 0,
           minHeight: pageScroll ? "auto" : 0,
           height: pageScroll ? "auto" : undefined,

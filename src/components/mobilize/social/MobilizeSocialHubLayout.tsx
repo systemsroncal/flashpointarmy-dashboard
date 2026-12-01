@@ -42,7 +42,18 @@ export function MobilizeSocialHubLayout({
           : "1px solid rgba(0,0,0,0.06)",
       }}
     >
-      <Box sx={{ flex: 1, minWidth: 0, display: "flex", minHeight: 0 }}>{children}</Box>
+      <Box
+        sx={{
+          flex: 1,
+          width: pageScroll ? "100%" : undefined,
+          minWidth: 0,
+          display: "flex",
+          justifyContent: pageScroll ? "center" : "flex-start",
+          minHeight: pageScroll ? "auto" : 0,
+        }}
+      >
+        {children}
+      </Box>
       {showRightRail ? <MobilizeSocialHubRightRail initial={sidebar} /> : null}
     </Box>
   );
