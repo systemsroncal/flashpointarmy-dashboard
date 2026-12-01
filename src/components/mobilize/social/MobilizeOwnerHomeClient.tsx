@@ -309,9 +309,19 @@ export function MobilizeOwnerHomeClient() {
   const canPost = Boolean(composerHtml.replace(/<[^>]+>/g, "").trim()) || composerImages.length > 0;
 
   return (
-    <Box sx={{ ...mobilizeChapterDetailRootSx, display: "flex", flexDirection: "column", minHeight: 0 }}>
-      <MobilizeSocialHubLayout showRightRail={false}>
-        <MobilizeSocialHubContent tone="light">
+    <Box
+      sx={{
+        ...mobilizeChapterDetailRootSx,
+        display: "flex",
+        flexDirection: "column",
+        height: "auto",
+        maxHeight: "none",
+        minHeight: 0,
+        overflow: "visible",
+      }}
+    >
+      <MobilizeSocialHubLayout showRightRail={false} pageScroll>
+        <MobilizeSocialHubContent tone="light" pageScroll>
           <Box
             sx={{
               flex: 1,
@@ -390,15 +400,15 @@ export function MobilizeOwnerHomeClient() {
 
             <Box
               sx={{
-                flex: 1,
-                minHeight: 0,
+                flex: "0 0 auto",
+                minHeight: "auto",
                 display: "flex",
                 flexDirection: "column",
                 bgcolor: "#fff",
                 borderRadius: { xs: 0, sm: 2 },
                 boxShadow: { xs: "none", sm: "0 0 9px 1px #d2d2d2" },
                 borderBottom: { xs: "1px solid rgba(0,0,0,0.08)", sm: "none" },
-                overflow: "hidden",
+                overflow: "visible",
               }}
             >
               {loading ? (

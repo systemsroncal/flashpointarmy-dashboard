@@ -14,10 +14,12 @@ export type SocialHubContentTone = "truth-dark" | "light";
 type Props = {
   children: ReactNode;
   tone?: SocialHubContentTone;
+  /** Grow with the posts so the window scrollbar is the one on the right. */
+  pageScroll?: boolean;
 };
 
 /** Applies correct text palette for hub center column (fixes light text on white panels). */
-export function MobilizeSocialHubContent({ children, tone = "light" }: Props) {
+export function MobilizeSocialHubContent({ children, tone = "light", pageScroll = false }: Props) {
   if (tone === "truth-dark") {
     return (
       <Box
@@ -41,12 +43,13 @@ export function MobilizeSocialHubContent({ children, tone = "light" }: Props) {
     <ThemeProvider theme={mobilizePanelTheme}>
       <Box
         sx={{
-          flex: 1,
+          flex: pageScroll ? "0 0 auto" : 1,
           minWidth: 0,
-          minHeight: 0,
+          minHeight: pageScroll ? "auto" : 0,
+          height: pageScroll ? "auto" : undefined,
           display: "flex",
           flexDirection: "column",
-          overflow: { xs: "visible", lg: "auto" },
+          overflow: pageScroll ? "visible" : { xs: "visible", lg: "auto" },
           bgcolor: SOCIAL_HUB_LIGHT_BG,
           color: "#0d0d0d",
         }}

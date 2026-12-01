@@ -57,7 +57,12 @@ export function MobilizeBookmarksClient() {
           pt: { sm: 2, md: 2.5 },
           boxSizing: "border-box",
           width: "100%",
-          flex: 1,
+          flex: "0 0 auto",
+          height: "auto",
+          maxHeight: "none",
+          minHeight: 0,
+          overflow: "visible",
+          pb: { xs: 3, sm: 4 },
         })}
       >
         <Box
