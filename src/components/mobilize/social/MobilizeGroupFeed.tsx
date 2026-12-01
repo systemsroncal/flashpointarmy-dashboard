@@ -61,6 +61,7 @@ function toUnifiedPost(m: EnrichedGroupMessage, groupId: string, groupName?: str
     group_id: groupId,
     message_id: m.id,
     group: groupName ? { id: groupId, name: groupName } : undefined,
+    viewer_bookmarked: m.viewer_bookmarked,
   };
 }
 

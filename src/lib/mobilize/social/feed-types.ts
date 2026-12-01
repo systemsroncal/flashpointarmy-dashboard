@@ -26,6 +26,8 @@ export type UnifiedFeedPost = {
   /** For profile_post */
   profile_user_id?: string;
   post_id?: string;
+  /** True when the signed-in viewer has saved this post. */
+  viewer_bookmarked?: boolean;
 };
 
 export type RecommendedUser = MobilizeAuthorSummary & {

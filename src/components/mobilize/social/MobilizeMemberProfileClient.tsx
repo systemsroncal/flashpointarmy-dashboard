@@ -235,6 +235,7 @@ export function MobilizeMemberProfileClient({ userId, backHref }: Props) {
           author: ProfilePayload;
           reactions: ProfilePost["reactions"];
           comment_count: number;
+          viewer_bookmarked?: boolean;
         }>;
         setPosts(
           rawPosts.map((row) => ({
@@ -249,6 +250,7 @@ export function MobilizeMemberProfileClient({ userId, backHref }: Props) {
             comment_count: row.comment_count,
             profile_user_id: userId,
             post_id: row.id,
+            viewer_bookmarked: row.viewer_bookmarked,
           }))
         );
       } else {

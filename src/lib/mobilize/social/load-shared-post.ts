@@ -4,6 +4,7 @@ import type { UnifiedFeedPost } from "@/lib/mobilize/social/feed-types";
 import { resolveMobilizeAuthors } from "@/lib/mobilize/social/resolve-authors";
 import type { ReactionType } from "@/lib/mobilize/social/reaction-summary";
 import { summarizeReactions } from "@/lib/mobilize/social/reaction-summary";
+import { loadViewerBookmarkKeySet, viewerBookmarkKey } from "@/lib/mobilize/social/viewer-bookmarks";
 
 export async function loadSharedGroupMessage(
   admin: SupabaseClient,
@@ -38,6 +39,7 @@ export async function loadSharedGroupMessage(
     group_id: m.group_id,
     message_id: m.id,
     group: { id: m.group_id, name: (group?.name as string) ?? "Group" },
+    viewer_bookmarked: m.viewer_bookmarked,
   };
 }
 
@@ -57,12 +59,13 @@ export async function loadSharedProfilePost(
 
   const authorId = row.author_id as string;
   const authors = await resolveMobilizeAuthors(admin, [authorId], { viewerId });
-  const [{ data: reactions }, { data: comments }] = await Promise.all([
+  const [{ data: reactions }, { data: comments }, saved] = await Promise.all([
     admin
       .from("mobilize_profile_post_reactions")
       .select("post_id, user_id, reaction_type")
       .eq("post_id", postId),
     admin.from("mobilize_profile_post_comments").select("post_id").eq("post_id", postId),
+    loadViewerBookmarkKeySet(admin, viewerId, [{ post_kind: "profile_post", post_ref_id: postId }]),
   ]);
 
   let viewerReaction: ReactionType | null = null;
@@ -83,5 +86,6 @@ export async function loadSharedProfilePost(
     comment_count: comments?.length ?? 0,
     profile_user_id: profileUserId,
     post_id: postId,
+    viewer_bookmarked: saved.has(viewerBookmarkKey("profile_post", postId)),
   };
 }

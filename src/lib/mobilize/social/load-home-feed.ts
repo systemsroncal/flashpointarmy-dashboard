@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { enrichGroupMessages } from "@/lib/mobilize/social/enrich-group-messages";
 import type { RecommendedUser, UnifiedFeedPost } from "@/lib/mobilize/social/feed-types";
+import { withViewerBookmarks } from "@/lib/mobilize/social/viewer-bookmarks";
 import { resolveMobilizeAuthors } from "@/lib/mobilize/social/resolve-authors";
 import { summarizeReactions, type ReactionType } from "@/lib/mobilize/social/reaction-summary";
 import { isFollowingUser } from "@/lib/mobilize/social/profile-access";
@@ -75,13 +76,20 @@ export async function loadMobilizeHomeFeed(
       : "recommended";
 
   if (posts.length || scope !== "for_you") {
-    return { posts, mode, recommendations, scope, hasMore };
+    return {
+      posts: await withViewerBookmarks(admin, viewerId, posts),
+      mode,
+      recommendations,
+      scope,
+      hasMore,
+    };
   }
 
   const fallbackGroupMessages = await loadGroupMessages(admin, viewerId, groupIds, fetchLimit, true);
   const fallbackHasMore = fallbackGroupMessages.length > offset + limit;
+  const fallbackPosts = fallbackGroupMessages.slice(offset, offset + limit);
   return {
-    posts: fallbackGroupMessages.slice(offset, offset + limit),
+    posts: await withViewerBookmarks(admin, viewerId, fallbackPosts),
     mode: "recommended",
     recommendations,
     scope,
