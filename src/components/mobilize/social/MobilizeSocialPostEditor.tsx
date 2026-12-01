@@ -38,7 +38,7 @@ import { mobilizePanelTheme } from "@/theme/mobilize-content-theme";
 import { flashpointYellow } from "@/theme/tokens";
 import { optimizeContentImage } from "@/lib/media/optimize-image-client";
 import { publicAssetSrc } from "@/lib/media/public-asset-url";
-import AttachFileOutlinedIcon from "@mui/icons-material/AttachFileOutlined";
+import ImageOutlinedIcon from "@mui/icons-material/ImageOutlined";
 import CloseIcon from "@mui/icons-material/Close";
 import EmojiEmotionsOutlinedIcon from "@mui/icons-material/EmojiEmotionsOutlined";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
@@ -147,7 +147,7 @@ export function MobilizeSocialPostEditor({
   onImageUrlsChange,
   groupId,
   postLabel = "Post",
-  headingLabel = "Create a post",
+  headingLabel = "Share your thoughts",
   onPost,
   posting = false,
   canPost,
@@ -766,15 +766,16 @@ export function MobilizeSocialPostEditor({
                   e.target.value = "";
                 }}
               />
-              <Tooltip title="Attach image">
+              <Tooltip title="Add image">
                 <span>
                   <IconButton
                     size="small"
                     disabled={disabled || posting || uploading || imageUrls.length >= maxImages}
                     onClick={() => fileRef.current?.click()}
+                    aria-label="Add image"
                     sx={footerIconSx}
                   >
-                    {uploading ? <CircularProgress size={18} /> : <AttachFileOutlinedIcon fontSize="small" />}
+                    {uploading ? <CircularProgress size={18} /> : <ImageOutlinedIcon fontSize="small" />}
                   </IconButton>
                 </span>
               </Tooltip>
@@ -987,16 +988,16 @@ export function MobilizeSocialPostEditor({
         {launcherPrompt}
       </Box>
       {onImageUrlsChange ? (
-        <Tooltip title="Attach image">
+        <Tooltip title="Add image">
           <span>
             <IconButton
               size="small"
               disabled={disabled || posting || uploading || imageUrls.length >= maxImages}
               onClick={() => openComposer("image")}
-              aria-label="Attach image"
+              aria-label="Add image"
               sx={footerIconSx}
             >
-              {uploading ? <CircularProgress size={18} /> : <AttachFileOutlinedIcon fontSize="small" />}
+              {uploading ? <CircularProgress size={18} /> : <ImageOutlinedIcon fontSize="small" />}
             </IconButton>
           </span>
         </Tooltip>

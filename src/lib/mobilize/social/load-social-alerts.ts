@@ -3,6 +3,10 @@ import { mobilizeMemberProfileHref } from "@/lib/mobilize/social/profile-href";
 import type { MobilizeAuthorSummary } from "@/lib/mobilize/social/resolve-authors";
 import { resolveMobilizeAuthors } from "@/lib/mobilize/social/resolve-authors";
 import { mobilizeGroupDetailHref } from "@/lib/mobilize/group-detail-tabs";
+import {
+  mobilizeGroupFeedShareHref,
+  mobilizeProfileFeedShareHref,
+} from "@/lib/mobilize/social/post-share-url";
 
 export type SocialAlertKind =
   | "follow"
@@ -11,7 +15,9 @@ export type SocialAlertKind =
   | "comment_profile_post"
   | "comment_group_post"
   | "followed_profile_post"
-  | "followed_group_post";
+  | "followed_group_post"
+  | "bookmark_profile_post"
+  | "bookmark_group_post";
 
 export type SocialAlert = {
   id: string;
@@ -67,6 +73,8 @@ export async function loadMobilizeSocialAlerts(
     { data: messageComments },
     { data: followedProfilePosts },
     { data: followedGroupPosts },
+    { data: profileBookmarks },
+    { data: messageBookmarks },
   ] = await Promise.all([
     myPostIds.length
       ? admin
@@ -120,6 +128,26 @@ export async function loadMobilizeSocialAlerts(
           .order("created_at", { ascending: false })
           .limit(fetchCap)
       : Promise.resolve({ data: [] as Record<string, unknown>[] }),
+    myPostIds.length
+      ? admin
+          .from("mobilize_social_bookmarks")
+          .select("user_id, post_ref_id, created_at")
+          .eq("post_kind", "profile_post")
+          .in("post_ref_id", myPostIds)
+          .neq("user_id", viewerId)
+          .order("created_at", { ascending: false })
+          .limit(fetchCap)
+      : Promise.resolve({ data: [] as Record<string, unknown>[] }),
+    myMessageIds.length
+      ? admin
+          .from("mobilize_social_bookmarks")
+          .select("user_id, post_ref_id, created_at")
+          .eq("post_kind", "group_message")
+          .in("post_ref_id", myMessageIds)
+          .neq("user_id", viewerId)
+          .order("created_at", { ascending: false })
+          .limit(fetchCap)
+      : Promise.resolve({ data: [] as Record<string, unknown>[] }),
   ]);
 
   const actorIds = new Set<string>();
@@ -130,6 +158,8 @@ export async function loadMobilizeSocialAlerts(
   for (const row of messageComments ?? []) actorIds.add(row.author_id as string);
   for (const row of followedProfilePosts ?? []) actorIds.add(row.author_id as string);
   for (const row of followedGroupPosts ?? []) actorIds.add(row.author_id as string);
+  for (const row of profileBookmarks ?? []) actorIds.add(row.user_id as string);
+  for (const row of messageBookmarks ?? []) actorIds.add(row.user_id as string);
 
   const authors = await resolveMobilizeAuthors(admin, [...actorIds]);
   const alerts: SocialAlert[] = [];
@@ -213,6 +243,35 @@ export async function loadMobilizeSocialAlerts(
       actor,
       summary: "shared a new post",
       href: mobilizeMemberProfileHref(actor.id),
+    });
+  }
+
+  for (const row of profileBookmarks ?? []) {
+    const actor = authors.get(row.user_id as string);
+    if (!actor) continue;
+    const postId = row.post_ref_id as string;
+    alerts.push({
+      id: `bpb-${postId}-${row.user_id}`,
+      kind: "bookmark_profile_post",
+      created_at: row.created_at as string,
+      actor,
+      summary: "saved your post",
+      href: mobilizeProfileFeedShareHref(viewerId, postId),
+    });
+  }
+
+  for (const row of messageBookmarks ?? []) {
+    const actor = authors.get(row.user_id as string);
+    if (!actor) continue;
+    const messageId = row.post_ref_id as string;
+    const groupId = messageGroupById.get(messageId);
+    alerts.push({
+      id: `bgb-${messageId}-${row.user_id}`,
+      kind: "bookmark_group_post",
+      created_at: row.created_at as string,
+      actor,
+      summary: "saved your group post",
+      href: groupId ? mobilizeGroupFeedShareHref(groupId, messageId) : null,
     });
   }
 

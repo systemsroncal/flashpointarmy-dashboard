@@ -74,6 +74,9 @@ type Props = {
   hideReactionBar?: boolean;
   /** Renders a "Join Group" button next to the group badge. */
   groupJoinButton?: React.ReactNode;
+  /** Saved lists already know the viewer bookmarked the post. */
+  initiallyBookmarked?: boolean;
+  onBookmarkChange?: (saved: boolean) => void;
 };
 
 export function MobilizeSocialPostCard({
@@ -94,6 +97,8 @@ export function MobilizeSocialPostCard({
   pinned = false,
   hideReactionBar = false,
   groupJoinButton,
+  initiallyBookmarked = false,
+  onBookmarkChange,
 }: Props) {
   const isDark = surface === "dark";
   const isGroupFeedList = layout === "groupFeedList";
@@ -108,7 +113,7 @@ export function MobilizeSocialPostCard({
   const isDesktop = useMediaQuery(theme.breakpoints.up("md"));
   const [commentsOpen, setCommentsOpen] = useState(true);
   const commentsVisible = isDesktop || commentsOpen;
-  const [bookmarked, setBookmarked] = useState(false);
+  const [bookmarked, setBookmarked] = useState(initiallyBookmarked);
   const [bookmarkBusy, setBookmarkBusy] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const canSharePost = Boolean(buildMobilizePostSharePath(post));
@@ -155,6 +160,7 @@ export function MobilizeSocialPostCard({
         const res = await fetch(`/api/mobilize/social/bookmarks?${params}`, { method: "DELETE" });
         if (!res.ok) throw new Error();
         setBookmarked(false);
+        onBookmarkChange?.(false);
       } else {
         const res = await fetch("/api/mobilize/social/bookmarks", {
           method: "POST",
@@ -163,6 +169,7 @@ export function MobilizeSocialPostCard({
         });
         if (!res.ok) throw new Error();
         setBookmarked(true);
+        onBookmarkChange?.(true);
       }
     } finally {
       setBookmarkBusy(false);
@@ -172,7 +179,8 @@ export function MobilizeSocialPostCard({
   useEffect(() => {
     setReactions(post.reactions);
     setCommentCount(post.comment_count);
-  }, [post.id, post.reactions, post.comment_count]);
+    setBookmarked(initiallyBookmarked);
+  }, [post.id, post.reactions, post.comment_count, initiallyBookmarked]);
 
   async function setReaction(next: ReactionType | null) {
     const previous = reactions;

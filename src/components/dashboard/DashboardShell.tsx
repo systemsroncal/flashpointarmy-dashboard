@@ -1880,9 +1880,17 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               <Box sx={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center" }}>
                 <Box
                   component="img"
-                  src="/favicon-fp-army.png"
-                  alt="Feed"
-                  sx={{ width: 32, height: 32, objectFit: "contain", display: "block" }}
+                  src={DASHBOARD_DRAWER_LOGO}
+                  alt="FlashPoint Army Chapters"
+                  sx={{
+                    height: 36,
+                    width: "auto",
+                    maxWidth: "100%",
+                    objectFit: "contain",
+                    objectPosition: "left center",
+                    display: "block",
+                    filter: "brightness(0)",
+                  }}
                 />
               </Box>
             ) : (
