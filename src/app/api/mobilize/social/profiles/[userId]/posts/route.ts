@@ -10,6 +10,7 @@ import {
 } from "@/lib/mobilize/social/sanitize-feed-html";
 import { sanitizeSocialPostImageUrls } from "@/lib/mobilize/announcement-images";
 import { loadMobilizeImageUploadLimits } from "@/lib/mobilize/image-upload-limits";
+import { loadViewerBookmarkKeySet, viewerBookmarkKey } from "@/lib/mobilize/social/viewer-bookmarks";
 
 type Ctx = { params: Promise<{ userId: string }> };
 
@@ -33,7 +34,7 @@ export async function GET(req: Request, ctx: Ctx) {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
   const postIds = (rows ?? []).map((r) => r.id as string);
-  const [authors, { data: reactions }, { data: comments }] = await Promise.all([
+  const [authors, { data: reactions }, { data: comments }, saved] = await Promise.all([
     resolveMobilizeAuthors(auth.admin, [userId], { viewerId: auth.userId }),
     postIds.length
       ? auth.admin
@@ -44,6 +45,11 @@ export async function GET(req: Request, ctx: Ctx) {
     postIds.length
       ? auth.admin.from("mobilize_profile_post_comments").select("post_id").in("post_id", postIds)
       : Promise.resolve({ data: [] as { post_id: string }[] }),
+    loadViewerBookmarkKeySet(
+      auth.admin,
+      auth.userId,
+      postIds.map((id) => ({ post_kind: "profile_post" as const, post_ref_id: id }))
+    ),
   ]);
 
   const author = authors.get(userId)!;
@@ -72,6 +78,7 @@ export async function GET(req: Request, ctx: Ctx) {
     author,
     reactions: summarizeReactions(reactionsByPost.get(row.id as string) ?? [], viewerByPost.get(row.id as string) ?? null),
     comment_count: commentCount.get(row.id as string) ?? 0,
+    viewer_bookmarked: saved.has(viewerBookmarkKey("profile_post", row.id as string)),
   }));
 
   return NextResponse.json({ posts });

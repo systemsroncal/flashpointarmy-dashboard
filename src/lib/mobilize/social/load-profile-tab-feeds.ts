@@ -3,6 +3,7 @@ import { enrichGroupMessages } from "@/lib/mobilize/social/enrich-group-messages
 import type { UnifiedFeedPost } from "@/lib/mobilize/social/feed-types";
 import { resolveMobilizeAuthors } from "@/lib/mobilize/social/resolve-authors";
 import { summarizeReactions, type ReactionType } from "@/lib/mobilize/social/reaction-summary";
+import { withViewerBookmarks } from "@/lib/mobilize/social/viewer-bookmarks";
 
 export async function loadProfileReplies(
   admin: SupabaseClient,
@@ -60,9 +61,13 @@ export async function loadProfileReplies(
     });
   }
 
-  return merged
-    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-    .slice(0, limit);
+  return withViewerBookmarks(
+    admin,
+    viewerId,
+    merged
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+      .slice(0, limit)
+  );
 }
 
 export async function loadProfileLikes(
@@ -113,7 +118,7 @@ export async function loadProfileLikes(
     const post = byKey.get(m.key);
     if (post) ordered.push(post);
   }
-  return ordered.slice(0, limit);
+  return withViewerBookmarks(admin, viewerId, ordered.slice(0, limit));
 }
 
 async function loadProfilePostsById(

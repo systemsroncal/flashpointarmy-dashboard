@@ -113,7 +113,7 @@ export function MobilizeSocialPostCard({
   const isDesktop = useMediaQuery(theme.breakpoints.up("md"));
   const [commentsOpen, setCommentsOpen] = useState(true);
   const commentsVisible = isDesktop || commentsOpen;
-  const [bookmarked, setBookmarked] = useState(initiallyBookmarked);
+  const [bookmarked, setBookmarked] = useState(initiallyBookmarked || Boolean(post.viewer_bookmarked));
   const [bookmarkBusy, setBookmarkBusy] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const canSharePost = Boolean(buildMobilizePostSharePath(post));
@@ -179,8 +179,8 @@ export function MobilizeSocialPostCard({
   useEffect(() => {
     setReactions(post.reactions);
     setCommentCount(post.comment_count);
-    setBookmarked(initiallyBookmarked);
-  }, [post.id, post.reactions, post.comment_count, initiallyBookmarked]);
+    setBookmarked(initiallyBookmarked || Boolean(post.viewer_bookmarked));
+  }, [post.id, post.reactions, post.comment_count, initiallyBookmarked, post.viewer_bookmarked]);
 
   async function setReaction(next: ReactionType | null) {
     const previous = reactions;

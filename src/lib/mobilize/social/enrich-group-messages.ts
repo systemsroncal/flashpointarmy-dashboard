@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { resolveMobilizeAuthors } from "@/lib/mobilize/social/resolve-authors";
 import { summarizeReactions, type ReactionType } from "@/lib/mobilize/social/reaction-summary";
+import { loadViewerBookmarkKeySet, viewerBookmarkKey } from "@/lib/mobilize/social/viewer-bookmarks";
 
 export type EnrichedGroupMessage = {
   id: string;
@@ -28,6 +29,7 @@ export type EnrichedGroupMessage = {
     viewer_reaction: ReactionType | null;
   };
   comment_count: number;
+  viewer_bookmarked?: boolean;
 };
 
 export async function enrichGroupMessages(
@@ -49,7 +51,7 @@ export async function enrichGroupMessages(
   const ids = rows.map((r) => r.id);
   const authorIds = rows.map((r) => r.author_id);
 
-  const [authors, { data: reactions }, { data: comments }] = await Promise.all([
+  const [authors, { data: reactions }, { data: comments }, saved] = await Promise.all([
     resolveMobilizeAuthors(admin, authorIds, { viewerId }),
     admin
       .from("mobilize_message_reactions")
@@ -59,6 +61,11 @@ export async function enrichGroupMessages(
       .from("mobilize_message_comments")
       .select("message_id")
       .in("message_id", ids),
+    loadViewerBookmarkKeySet(
+      admin,
+      viewerId,
+      ids.map((id) => ({ post_kind: "group_message" as const, post_ref_id: id }))
+    ),
   ]);
 
   const reactionsByMessage = new Map<string, { reaction_type: string }[]>();
@@ -101,6 +108,7 @@ export async function enrichGroupMessages(
       author,
       reactions: summarizeReactions(reactionRows, viewerReaction),
       comment_count: commentCountByMessage.get(row.id) ?? 0,
+      viewer_bookmarked: saved.has(viewerBookmarkKey("group_message", row.id)),
     };
   });
 }
