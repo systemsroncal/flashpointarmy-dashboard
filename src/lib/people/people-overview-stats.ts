@@ -98,26 +98,92 @@ async function loadReferenceLeaderMemberTotals(): Promise<{ leaders: number; mem
   }
 }
 
+type DemographicSnapshot = {
+  total?: number;
+  male?: number;
+  female?: number;
+  unassigned?: number;
+  ages?: Array<{ label: string; male: number; female: number; unassigned: number }>;
+  states?: Array<{ state: string; count: number }>;
+};
+
 export async function loadPeopleOverviewStats(admin: SupabaseClient): Promise<PeopleOverviewStats> {
-  const [members, localLeaders, admins, subAdmins, superAdmins, users, reference] =
+  const [members, localLeaders, admins, subAdmins, superAdmins, reference, snapshotResult, recentResult] =
     await Promise.all([
       countUsersWithRole(admin, "member"),
       countDistinctLocalLeaders(admin),
       countUsersWithRole(admin, "admin"),
       countUsersWithRole(admin, "sub_admin"),
       countUsersWithRole(admin, "super_admin"),
-      listAllDashboardUsers(admin),
       loadReferenceLeaderMemberTotals(),
+      admin.rpc("people_demographic_snapshot"),
+      admin
+        .from("dashboard_users")
+        .select("id, first_name, last_name, display_name, email, created_at")
+        .order("created_at", { ascending: false })
+        .limit(8),
     ]);
 
-  const byRole = {
+  const snapshot = snapshotResult.error ? null : (snapshotResult.data as DemographicSnapshot | null);
+  if (snapshot && typeof snapshot.total === "number") {
+    const byRole = {
+      localLeaders: localLeaders + (reference?.leaders ?? 0),
+      members: members + (reference?.members ?? 0),
+      admins,
+      subAdmins,
+      superAdmins,
+    };
+    const ageByLabel = new Map((snapshot.ages ?? []).map((row) => [row.label, row]));
+    const recentlyCreated = (recentResult.data ?? []).map((u) => {
+      const name =
+        [u.first_name, u.last_name].filter(Boolean).join(" ").trim() ||
+        u.display_name?.trim() ||
+        u.email?.split("@")[0] ||
+        "User";
+      const parts = name.split(/\s+/).filter(Boolean);
+      const initials =
+        parts.length >= 2
+          ? `${parts[0][0]}${parts[1][0]}`.toUpperCase()
+          : name.slice(0, 2).toUpperCase();
+      return { id: u.id as string, name, created_at: u.created_at as string, initials };
+    });
+    return {
+      totalUsers:
+        byRole.localLeaders + byRole.members + byRole.admins + byRole.subAdmins + byRole.superAdmins,
+      dashboardUsersCount: snapshot.total,
+      byRole,
+      byGender: {
+        male: snapshot.male ?? 0,
+        female: snapshot.female ?? 0,
+        unassigned: snapshot.unassigned ?? 0,
+      },
+      byAgeBucket: AGE_BUCKETS.map((b) => ({
+        label: b.label,
+        male: ageByLabel.get(b.label)?.male ?? 0,
+        female: ageByLabel.get(b.label)?.female ?? 0,
+        unassigned: ageByLabel.get(b.label)?.unassigned ?? 0,
+      })),
+      byState: (snapshot.states ?? []).map((row) => ({ state: row.state, count: row.count })),
+      recentlyCreated,
+    };
+  }
+
+  const [users] = await Promise.all([listAllDashboardUsers(admin)]);
+  const byRoleFallback = {
     localLeaders: localLeaders + (reference?.leaders ?? 0),
     members: members + (reference?.members ?? 0),
     admins,
     subAdmins,
     superAdmins,
   };
+  return buildPeopleOverviewFromUsers(admin, users, byRoleFallback);
+}
 
+async function buildPeopleOverviewFromUsers(
+  admin: SupabaseClient,
+  users: Awaited<ReturnType<typeof listAllDashboardUsers>>,
+  byRole: PeopleOverviewStats["byRole"]
+): Promise<PeopleOverviewStats> {
   const list = [...users].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
   const ids = list.map((u) => u.id);
 

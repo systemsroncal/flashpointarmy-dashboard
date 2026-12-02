@@ -1,10 +1,6 @@
 "use client";
 
 import { CourseCompletionComparison } from "@/components/dashboard/courses/CourseCompletionComparison";
-import {
-  CourseProgressUsersTable,
-  type CourseProgressRow,
-} from "@/components/dashboard/courses/CourseProgressUsersTable";
 import type { CourseCompletionRow } from "@/lib/courses/course-completion-stats";
 import DownloadOutlined from "@mui/icons-material/DownloadOutlined";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
@@ -27,10 +23,15 @@ import {
   Typography,
 } from "@mui/material";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import {
+  CourseProgressUsersTable,
+  type CourseProgressRow,
+  type CourseProgressSortKey,
+} from "@/components/dashboard/courses/CourseProgressUsersTable";
 import { StateChapterFilterControls } from "@/components/forms/StateChapterFilterControls";
 import { matchesStateChapterFilter, type ChapterSearchRow } from "@/lib/chapters/chapter-search";
 import { downloadExcelFromApi } from "@/lib/export/download-xlsx-client";
+import { useEffect, useMemo, useState } from "react";
 
 export type ProgressRoleFilter = "all" | "member" | "leader";
 
@@ -47,6 +48,9 @@ type Props = {
   completionRow: CourseCompletionRow;
   totalRegisteredUsers: number;
   totalWithProgress: number;
+  memberLeaderTotal?: number;
+  /** Load the user table one page at a time instead of filtering the full list in the browser. */
+  remote?: boolean;
   isSuperAdmin?: boolean;
   linkToPersonProfile?: boolean;
 };
@@ -70,6 +74,8 @@ export function CourseProgressPageClient({
   completionRow,
   totalRegisteredUsers,
   totalWithProgress,
+  memberLeaderTotal: memberLeaderTotalProp,
+  remote = false,
   isSuperAdmin = false,
   linkToPersonProfile = false,
 }: Props) {
@@ -79,8 +85,77 @@ export function CourseProgressPageClient({
   const [filterChapterId, setFilterChapterId] = useState("all");
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
+  const [remoteRows, setRemoteRows] = useState<CourseProgressRow[]>([]);
+  const [remoteTotal, setRemoteTotal] = useState(0);
+  const [tablePage, setTablePage] = useState(0);
+  const [tableRowsPerPage, setTableRowsPerPage] = useState(25);
+  const [sortKey, setSortKey] = useState<CourseProgressSortKey>("user");
+  const [sortAsc, setSortAsc] = useState(true);
+  const [searchCommitted, setSearchCommitted] = useState("");
+  const [tableLoading, setTableLoading] = useState(remote);
+  const [tableError, setTableError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!remote) return;
+    const tid = window.setTimeout(() => {
+      setSearchCommitted(searchQuery.trim());
+      setTablePage(0);
+    }, 300);
+    return () => window.clearTimeout(tid);
+  }, [remote, searchQuery]);
+
+  useEffect(() => {
+    if (!remote) return;
+    const controller = new AbortController();
+    setTableLoading(true);
+    setTableError(null);
+    const params = new URLSearchParams({
+      page: String(tablePage),
+      perPage: String(tableRowsPerPage),
+      role: roleFilter,
+      chapterId: filterChapterId,
+      state: filterState,
+      sort: sortKey,
+      order: sortAsc ? "asc" : "desc",
+    });
+    if (searchCommitted.length >= 2) params.set("q", searchCommitted);
+    void fetch(`/api/courses/${courseId}/progress?${params.toString()}`, {
+      cache: "no-store",
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        const payload = (await res.json()) as {
+          rows?: CourseProgressRow[];
+          total?: number;
+          error?: string;
+        };
+        if (!res.ok) throw new Error(payload.error || "Could not load course progress.");
+        setRemoteRows(payload.rows ?? []);
+        setRemoteTotal(payload.total ?? 0);
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        setTableError(error instanceof Error ? error.message : "Could not load course progress.");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setTableLoading(false);
+      });
+    return () => controller.abort();
+  }, [
+    remote,
+    courseId,
+    tablePage,
+    tableRowsPerPage,
+    roleFilter,
+    filterChapterId,
+    filterState,
+    sortKey,
+    sortAsc,
+    searchCommitted,
+  ]);
 
   const filteredRows = useMemo(() => {
+    if (remote) return remoteRows;
     let list = filterByRole(rows, roleFilter);
     const q = searchQuery.trim().toLowerCase();
     if (q) {
@@ -93,12 +168,12 @@ export function CourseProgressPageClient({
       matchesStateChapterFilter(r.primaryChapterId, chapterOptions, filterState, filterChapterId)
     );
     return list;
-  }, [rows, roleFilter, searchQuery, filterState, filterChapterId, chapterOptions]);
+  }, [remote, remoteRows, rows, roleFilter, searchQuery, filterState, filterChapterId, chapterOptions]);
 
-  const memberLeaderTotal = useMemo(
-    () => rows.filter((r) => r.roleBucket === "member" || r.roleBucket === "leader").length,
-    [rows]
-  );
+  const memberLeaderTotal = useMemo(() => {
+    if (typeof memberLeaderTotalProp === "number") return memberLeaderTotalProp;
+    return rows.filter((r) => r.roleBucket === "member" || r.roleBucket === "leader").length;
+  }, [memberLeaderTotalProp, rows]);
 
   async function handleExportExcel() {
     setExporting(true);
@@ -189,7 +264,10 @@ export function CourseProgressPageClient({
         <RadioGroup
           row
           value={roleFilter}
-          onChange={(e) => setRoleFilter(e.target.value as ProgressRoleFilter)}
+          onChange={(e) => {
+            setRoleFilter(e.target.value as ProgressRoleFilter);
+            setTablePage(0);
+          }}
         >
           <FormControlLabel value="all" control={<Radio size="small" />} label="Members + local leaders" />
           <FormControlLabel value="member" control={<Radio size="small" />} label="Members only" />
@@ -234,8 +312,14 @@ export function CourseProgressPageClient({
             chapters={chapterOptions}
             filterState={filterState}
             filterChapterId={filterChapterId}
-            onStateChange={setFilterState}
-            onChapterChange={setFilterChapterId}
+            onStateChange={(value) => {
+              setFilterState(value);
+              setTablePage(0);
+            }}
+            onChapterChange={(value) => {
+              setFilterChapterId(value);
+              setTablePage(0);
+            }}
           />
         ) : null}
         {isSuperAdmin ? (
@@ -252,11 +336,39 @@ export function CourseProgressPageClient({
         ) : null}
       </Box>
 
+      {tableError ? (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {tableError}
+        </Alert>
+      ) : null}
+
       <CourseProgressUsersTable
         rows={filteredRows}
         totalSessions={totalSessions}
         quizCount={quizCount}
         linkToPersonProfile={linkToPersonProfile}
+        server={
+          remote
+            ? {
+                count: remoteTotal,
+                page: tablePage,
+                rowsPerPage: tableRowsPerPage,
+                sortKey,
+                sortAsc,
+                loading: tableLoading,
+                onPageChange: setTablePage,
+                onRowsPerPageChange: (value) => {
+                  setTableRowsPerPage(value);
+                  setTablePage(0);
+                },
+                onSort: (key, asc) => {
+                  setSortKey(key);
+                  setSortAsc(asc);
+                  setTablePage(0);
+                },
+              }
+            : undefined
+        }
       />
 
       {!appliesGrades ? (

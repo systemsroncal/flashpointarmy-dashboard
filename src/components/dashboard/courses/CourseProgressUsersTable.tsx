@@ -99,35 +99,56 @@ export function CourseProgressUsersTable({
   totalSessions,
   quizCount,
   linkToPersonProfile = false,
+  server,
 }: {
   rows: CourseProgressRow[];
   totalSessions: number;
   quizCount: number;
   /** Admin staff only (super_admin / admin / sub_admin). */
   linkToPersonProfile?: boolean;
+  /** When set, `rows` is already one server page. Sorting and paging call back instead of slicing locally. */
+  server?: {
+    count: number;
+    page: number;
+    rowsPerPage: number;
+    sortKey: CourseProgressSortKey;
+    sortAsc: boolean;
+    loading?: boolean;
+    onPageChange: (page: number) => void;
+    onRowsPerPageChange: (rowsPerPage: number) => void;
+    onSort: (key: CourseProgressSortKey, asc: boolean) => void;
+  };
 }) {
-  const [page, setPage] = useState(0);
-  const [rowsPerPage, setRowsPerPage] = useState(25);
-  const [sortKey, setSortKey] = useState<CourseProgressSortKey>("user");
-  const [sortAsc, setSortAsc] = useState(true);
+  const [localPage, setLocalPage] = useState(0);
+  const [localRowsPerPage, setLocalRowsPerPage] = useState(25);
+  const [localSortKey, setLocalSortKey] = useState<CourseProgressSortKey>("user");
+  const [localSortAsc, setLocalSortAsc] = useState(true);
+  const page = server ? server.page : localPage;
+  const rowsPerPage = server ? server.rowsPerPage : localRowsPerPage;
+  const sortKey = server ? server.sortKey : localSortKey;
+  const sortAsc = server ? server.sortAsc : localSortAsc;
 
   const sorted = useMemo(
-    () => [...rows].sort((a, b) => compareRows(a, b, sortKey, sortAsc, totalSessions)),
-    [rows, sortKey, sortAsc, totalSessions]
+    () => (server ? rows : [...rows].sort((a, b) => compareRows(a, b, sortKey, sortAsc, totalSessions))),
+    [rows, sortKey, sortAsc, totalSessions, server]
   );
 
   const paged = useMemo(() => {
+    if (server) return rows;
     if (rowsPerPage < 0) return sorted;
     return sorted.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
-  }, [sorted, page, rowsPerPage]);
+  }, [server, rows, sorted, page, rowsPerPage]);
 
   const toggleSort = (key: CourseProgressSortKey) => {
-    if (sortKey === key) setSortAsc((v) => !v);
-    else {
-      setSortKey(key);
-      setSortAsc(key === "user" || key === "city" || key === "state" || key === "role");
+    const nextAsc =
+      sortKey === key ? !sortAsc : key === "user" || key === "city" || key === "state" || key === "role";
+    if (server) {
+      server.onSort(key, nextAsc);
+      return;
     }
-    setPage(0);
+    setLocalSortKey(key);
+    setLocalSortAsc(nextAsc);
+    setLocalPage(0);
   };
 
   const sortProps = (key: CourseProgressSortKey) => ({
@@ -177,7 +198,9 @@ export function CourseProgressUsersTable({
           {rows.length === 0 ? (
             <TableRow>
               <TableCell colSpan={8}>
-                <Typography color="text.secondary">No progress recorded yet for this filter.</Typography>
+                <Typography color="text.secondary">
+                  {server?.loading ? "Loading…" : "No progress recorded yet for this filter."}
+                </Typography>
               </TableCell>
             </TableRow>
           ) : (
@@ -268,19 +291,24 @@ export function CourseProgressUsersTable({
         </TableBody>
       </Table>
       </TableContainer>
-      {rows.length > 0 ? (
+      {server || rows.length > 0 ? (
         <TablePagination
           component="div"
-          count={rows.length}
+          count={server ? server.count : rows.length}
           page={rowsPerPage < 0 ? 0 : page}
-          onPageChange={(_, nextPage) => setPage(nextPage)}
-          rowsPerPage={rowsPerPage}
+          onPageChange={(_, nextPage) => (server ? server.onPageChange(nextPage) : setLocalPage(nextPage))}
+          rowsPerPage={rowsPerPage < 0 ? 25 : rowsPerPage}
           onRowsPerPageChange={(e) => {
             const v = Number(e.target.value);
-            setRowsPerPage(v);
-            setPage(0);
+            if (server) server.onRowsPerPageChange(v);
+            else {
+              setLocalRowsPerPage(v);
+              setLocalPage(0);
+            }
           }}
-          rowsPerPageOptions={[10, 20, 25, 50, 100, { label: "All", value: -1 }]}
+          rowsPerPageOptions={
+            server ? [10, 25, 50, 100] : [10, 20, 25, 50, 100, { label: "All", value: -1 }]
+          }
         />
       ) : null}
     </Paper>

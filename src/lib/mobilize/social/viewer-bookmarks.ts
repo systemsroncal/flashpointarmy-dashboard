@@ -51,15 +51,14 @@ export async function withViewerBookmarks(
   posts: UnifiedFeedPost[]
 ): Promise<UnifiedFeedPost[]> {
   if (!posts.length) return posts;
-  const refs = posts.flatMap((post) => {
+  const refs: Array<{ post_kind: BookmarkKind; post_ref_id: string }> = [];
+  for (const post of posts) {
     if (post.kind === "profile_post" && post.post_id) {
-      return [{ post_kind: "profile_post" as const, post_ref_id: post.post_id }];
+      refs.push({ post_kind: "profile_post", post_ref_id: post.post_id });
+    } else if (post.kind === "group_message" && post.message_id) {
+      refs.push({ post_kind: "group_message", post_ref_id: post.message_id });
     }
-    if (post.kind === "group_message" && post.message_id) {
-      return [{ post_kind: "group_message" as const, post_ref_id: post.message_id }];
-    }
-    return [];
-  });
+  }
   const saved = await loadViewerBookmarkKeySet(admin, viewerId, refs);
   return posts.map((post) => {
     const refId = post.kind === "profile_post" ? post.post_id : post.message_id;
