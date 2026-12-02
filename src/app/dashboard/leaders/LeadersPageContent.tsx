@@ -1,24 +1,14 @@
 import { CommunitySection } from "@/components/dashboard/community/CommunitySection";
 import { MODULE_SLUGS } from "@/config/modules";
 import { canAccessPeopleLeaders } from "@/lib/auth/people-section-access";
-import {
-  chunkIdsForInQuery,
-  listDashboardUsersByIdsWithAuthFallback,
-  listProfilesByIds,
-  listRoleNamesByUserIds,
-  preferNonEmptyAddr,
-} from "@/lib/admin/dashboard-user-queries";
 import { isChapterStaffRole, loadUserRoleNames } from "@/lib/auth/user-roles";
 import { isNavModuleAllowedForRoles } from "@/lib/auth/nav-access";
 import { loadModulePermissions } from "@/lib/auth/load-permissions";
 import { can } from "@/types/permissions";
-import { createAdminClient, hasSupabaseAdminEnv } from "@/utils/supabase/admin";
-import { createClient } from "@/utils/supabase/server";
+import { hasSupabaseAdminEnv } from "@/utils/supabase/admin";
 import { Paper, Typography } from "@mui/material";
 import { requireServerUser } from "@/lib/auth/server-session";
 import { redirect } from "next/navigation";
-
-const PROFILE_ID_IN_CHUNK = 100;
 
 export default async function LeadersPageContent() {
   const { supabase, user } = await requireServerUser();
@@ -68,59 +58,6 @@ export default async function LeadersPageContent() {
     );
   }
 
-  const admin = createAdminClient();
-
-  const { data: leaderRole } = await supabase
-    .from("roles")
-    .select("id")
-    .eq("name", "local_leader")
-    .maybeSingle();
-
-  let leaderUserIds: string[] = [];
-  if (leaderRole?.id) {
-    const { data: urRows } = await admin
-      .from("user_roles")
-      .select("user_id")
-      .eq("role_id", leaderRole.id as string);
-    leaderUserIds = [...new Set((urRows ?? []).map((r: { user_id: string }) => r.user_id))];
-  }
-
-  if (!chapterStaff && isLocalLeader && localChapterId && leaderUserIds.length > 0) {
-    const allowed = new Set<string>();
-    for (const part of chunkIdsForInQuery(leaderUserIds, PROFILE_ID_IN_CHUNK)) {
-      const { data: inChapter } = await admin
-        .from("profiles")
-        .select("id")
-        .eq("primary_chapter_id", localChapterId)
-        .in("id", part);
-      for (const p of inChapter ?? []) allowed.add((p as { id: string }).id);
-    }
-    leaderUserIds = leaderUserIds.filter((id) => allowed.has(id));
-  }
-
-  if (!chapterStaff && isLocalLeader && !leaderUserIds.includes(user.id)) {
-    leaderUserIds = [...leaderUserIds, user.id];
-  }
-
-  type UserRow = {
-    id: string;
-    email: string;
-    avatar_url: string | null;
-    phone: string | null;
-    display_name: string | null;
-    created_at: string;
-    first_name: string | null;
-    last_name: string | null;
-    primary_chapter_id: string | null;
-    role_names: string[];
-    address_line: string | null;
-    city: string | null;
-    state: string | null;
-    zip_code: string | null;
-    date_of_birth: string | null;
-    gender: string | null;
-  };
-
   type ChapterRow = {
     id: string;
     name: string;
@@ -129,93 +66,6 @@ export default async function LeadersPageContent() {
     zip_code: string | null;
     address_line?: string | null;
   };
-
-  let merged: UserRow[] = [];
-
-  if (leaderUserIds.length > 0) {
-    const data = await listDashboardUsersByIdsWithAuthFallback(admin, leaderUserIds);
-    merged = data.map((u) => ({
-      ...(u as unknown as Omit<UserRow, "role_names">),
-      role_names: [],
-      avatar_url: null,
-    }));
-  }
-
-  if (merged.length > 0) {
-    const userIds = merged.map((u) => u.id);
-    const profileRows = await listProfilesByIds(admin, userIds);
-    const avatarById = new Map<string, string | null>();
-    const mailById = new Map<
-      string,
-      {
-        phone: string | null;
-        primary_chapter_id: string | null;
-        address_line: string | null;
-        city: string | null;
-        state: string | null;
-        zip_code: string | null;
-        date_of_birth: string | null;
-        gender: string | null;
-      }
-    >();
-    for (const row of profileRows ?? []) {
-      const id = row.id as string;
-      avatarById.set(id, (row as { avatar_url?: string | null }).avatar_url ?? null);
-      mailById.set(id, {
-        phone: (row as { phone?: string | null }).phone?.trim() || null,
-        primary_chapter_id: row.primary_chapter_id ?? null,
-        address_line: (row as { address_line?: string | null }).address_line ?? null,
-        city: (row as { city?: string | null }).city ?? null,
-        state: (row as { state?: string | null }).state ?? null,
-        zip_code: (row as { zip_code?: string | null }).zip_code ?? null,
-        date_of_birth: (row as { date_of_birth?: string | null }).date_of_birth ?? null,
-        gender: (row as { gender?: string | null }).gender ?? null,
-      });
-    }
-
-    const roleByUser = await listRoleNamesByUserIds(admin, userIds);
-    const { data: verifiedRows } = await admin
-      .from("profiles")
-      .select("id, local_leader_verified, verified_at")
-      .in("id", userIds);
-    const verifiedById = new Map(
-      ((verifiedRows ?? []) as { id: string; local_leader_verified?: boolean; verified_at?: string | null }[]).map(
-        (r) => [
-          r.id,
-          {
-            local_leader_verified: Boolean(r.local_leader_verified),
-            verified_at: r.verified_at ?? null,
-          },
-        ]
-      )
-    );
-    merged = merged.map((u) => {
-      const m = mailById.get(u.id);
-      const fromDb = [...(roleByUser.get(u.id) ?? [])].sort();
-      const verified = verifiedById.get(u.id);
-      return {
-        ...u,
-        avatar_url: avatarById.get(u.id) ?? null,
-        role_names: fromDb.length > 0 ? fromDb : ["local_leader"],
-        primary_chapter_id: m?.primary_chapter_id ?? u.primary_chapter_id,
-        phone: preferNonEmptyAddr(m?.phone, u.phone),
-        address_line: preferNonEmptyAddr(m?.address_line, u.address_line),
-        city: preferNonEmptyAddr(m?.city, u.city),
-        state: preferNonEmptyAddr(m?.state, u.state),
-        zip_code: preferNonEmptyAddr(m?.zip_code, u.zip_code),
-        date_of_birth: m?.date_of_birth ?? null,
-        gender: m?.gender ?? null,
-        local_leader_verified: verified?.local_leader_verified ?? false,
-        verified_at: verified?.verified_at ?? null,
-      };
-    });
-  } else {
-    merged = merged.map((u) => ({ ...u, avatar_url: null }));
-  }
-
-  merged = [...merged].sort(
-    (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-  );
 
   let chapterOptions: ChapterRow[] = [];
   try {
@@ -240,7 +90,7 @@ export default async function LeadersPageContent() {
   return (
     <CommunitySection
       variant="leaders"
-      initialUsers={merged}
+      initialUsers={[]}
       chapterOptions={chapterOptions}
       canCreate={create}
       canUpdate={updatePerm}

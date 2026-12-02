@@ -1,3 +1,4 @@
+import { loadCountableCourseSessionIds } from "@/lib/courses/course-completion";
 import {
   loadCoachMeetingsMap,
   loadTrainingStepStatusesForUsers,
@@ -358,6 +359,30 @@ export async function queryJourneyProgressPaginated(
 }
 
 export async function loadJourneyProgressStats(admin: SupabaseClient): Promise<JourneyProgressStats> {
+  const sessionIds = await loadCountableCourseSessionIds(admin);
+  const { data, error } = await admin.rpc("journey_progress_stats", {
+    p_session_ids: sessionIds,
+    p_required: Math.max(sessionIds.length, 1),
+  });
+  if (!error && Array.isArray(data) && data[0]) {
+    const row = data[0] as {
+      total: number;
+      course_completed: number;
+      briefing_completed: number;
+      missions_started: number;
+      all_three: number;
+      none_started: number;
+    };
+    return {
+      total: row.total ?? 0,
+      courseCompleted: row.course_completed ?? 0,
+      briefingCompleted: row.briefing_completed ?? 0,
+      missionsStarted: row.missions_started ?? 0,
+      allThree: row.all_three ?? 0,
+      noneStarted: row.none_started ?? 0,
+    };
+  }
+
   const baseIndex = await loadJourneyProgressBaseIndex(admin);
   const enriched = await enrichJourneyRows(admin, baseIndex);
 

@@ -304,7 +304,8 @@ export function CommunitySection({
 }) {
   const isLeaders = variant === "leaders";
   const isAdmins = variant === "admins";
-  const remoteMode = !isLeaders && !isAdmins;
+  const remoteMode = !isAdmins;
+  const remoteEndpoint = isLeaders ? "/api/community/leaders" : "/api/community/members";
   const profileFrom = isAdmins ? "admins" : isLeaders ? "leaders" : "community";
   function personProfileHref(userId: string) {
     return `/dashboard/people/${userId}?from=${profileFrom}`;
@@ -801,7 +802,7 @@ export function CommunitySection({
       if (searchCommitted.length >= 2) {
         params.set("q", searchCommitted);
       }
-      const res = await fetch(`/api/community/members?${params.toString()}`, { cache: "no-store" });
+      const res = await fetch(`${remoteEndpoint}?${params.toString()}`, { cache: "no-store" });
       const payload = (await res.json()) as { rows?: CommunityUserRow[]; total?: number; error?: string };
       if (!res.ok) {
         setTableFetchError(payload.error || res.statusText || "Could not load members.");
@@ -812,7 +813,7 @@ export function CommunitySection({
     } finally {
       setTableLoading(false);
     }
-  }, [remoteMode, page, rowsPerPage, filterState, filterChapterId, searchCommitted, orderBy, order]);
+  }, [remoteMode, remoteEndpoint, page, rowsPerPage, filterState, filterChapterId, searchCommitted, orderBy, order]);
 
   useEffect(() => {
     void fetchRemoteRows();
@@ -835,7 +836,7 @@ export function CommunitySection({
           chapterId: filterChapterId,
           state: filterState,
         });
-        const res = await fetch(`/api/community/members?${params.toString()}`, { cache: "no-store" });
+        const res = await fetch(`${remoteEndpoint}?${params.toString()}`, { cache: "no-store" });
         const payload = (await res.json()) as { options?: Array<{ id: string; label: string }> };
         if (!res.ok) return;
         setSearchOptions(payload.options ?? []);
@@ -844,7 +845,7 @@ export function CommunitySection({
       }
     }, 250);
     return () => window.clearTimeout(tid);
-  }, [remoteMode, searchInput, filterState, filterChapterId]);
+  }, [remoteMode, remoteEndpoint, searchInput, filterState, filterChapterId]);
 
   useEffect(() => {
     if (!viewUser) {
