@@ -1,6 +1,12 @@
 import { CommunicationsNavTabs } from "@/components/dashboard/communications/CommunicationsNavTabs";
 import { NotificationsAppClient } from "@/components/dashboard/notifications/NotificationsAppClient";
-import { isElevatedRole, isSubAdminUser, loadUserRoleNames } from "@/lib/auth/user-roles";
+import {
+  isChapterStaffRole,
+  isElevatedRole,
+  isMemberOrLeader,
+  isSubAdminUser,
+  loadUserRoleNames,
+} from "@/lib/auth/user-roles";
 import { requireServerUser } from "@/lib/auth/server-session";
 import { Box } from "@mui/material";
 
@@ -9,6 +15,7 @@ export default async function NotificationsPageContent() {
 
   const roleNames = await loadUserRoleNames(supabase, user.id);
   const canManage = roleNames.includes("admin") || roleNames.includes("super_admin");
+  const canRemoveFromList = !(isMemberOrLeader(roleNames) && !isChapterStaffRole(roleNames));
   const showBroadcastNav = isElevatedRole(roleNames) || isSubAdminUser(roleNames);
 
   return (
@@ -22,7 +29,7 @@ export default async function NotificationsPageContent() {
       }}
     >
       {showBroadcastNav && <CommunicationsNavTabs />}
-      <NotificationsAppClient canManage={canManage} />
+      <NotificationsAppClient canManage={canManage} canRemoveFromList={canRemoveFromList} />
     </Box>
   );
 }

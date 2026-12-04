@@ -294,7 +294,14 @@ function AnnouncementCollapsibleBody({
   );
 }
 
-export function NotificationsAppClient({ canManage }: { canManage: boolean }) {
+export function NotificationsAppClient({
+  canManage,
+  canRemoveFromList = true,
+}: {
+  canManage: boolean;
+  /** Members and local leaders do not see Remove. The dismiss action stays in place. */
+  canRemoveFromList?: boolean;
+}) {
   const [items, setItems] = useState<AnnouncementListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [snack, setSnack] = useState<Snack | null>(null);
@@ -798,22 +805,24 @@ export function NotificationsAppClient({ canManage }: { canManage: boolean }) {
                   >
                     Share
                   </Button>
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    onClick={() => setConfirmDismissId(row.id)}
-                    sx={{
-                      color: "rgba(255,255,255,0.55)",
-                      borderColor: "rgba(255,255,255,0.28)",
-                      "&:hover": {
-                        color: "rgba(255,255,255,0.92)",
-                        borderColor: "rgba(255,255,255,0.55)",
-                        bgcolor: "rgba(255,255,255,0.06)",
-                      },
-                    }}
-                  >
-                    Remove
-                  </Button>
+                  {canRemoveFromList ? (
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      onClick={() => setConfirmDismissId(row.id)}
+                      sx={{
+                        color: "rgba(255,255,255,0.55)",
+                        borderColor: "rgba(255,255,255,0.28)",
+                        "&:hover": {
+                          color: "rgba(255,255,255,0.92)",
+                          borderColor: "rgba(255,255,255,0.55)",
+                          bgcolor: "rgba(255,255,255,0.06)",
+                        },
+                      }}
+                    >
+                      Remove
+                    </Button>
+                  ) : null}
                   {canManage ? (
                     <>
                       <Button size="small" startIcon={<EditOutlinedIcon />} onClick={() => openEdit(row)}>
