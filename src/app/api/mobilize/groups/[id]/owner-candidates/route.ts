@@ -28,7 +28,10 @@ export async function GET(_req: Request, ctx: Ctx) {
 
   const roleNames = await loadUserRoleNames(auth.admin, auth.userId);
   if (!roleNames.includes("super_admin")) {
-    return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+    return NextResponse.json(
+      { error: "Only a super admin can choose group administrators." },
+      { status: 403 }
+    );
   }
 
   const { data: group } = await auth.admin
