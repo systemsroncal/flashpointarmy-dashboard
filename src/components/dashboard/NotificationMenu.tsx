@@ -1,6 +1,7 @@
 "use client";
 
 import { formatNotificationDisplay } from "@/lib/notifications/format-notification";
+import { mobilizeMemberProfileHref } from "@/lib/mobilize/social/profile-href";
 import {
   getNotificationSoundEnabled,
   setNotificationSoundEnabled,
@@ -23,6 +24,7 @@ import {
   Typography,
 } from "@mui/material";
 import type { RealtimeChannel } from "@supabase/supabase-js";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export type NotificationRow = {
@@ -31,7 +33,61 @@ export type NotificationRow = {
   body: string | null;
   read_at: string | null;
   created_at: string;
+  profile_href: string | null;
 };
+
+type JoinActivity = {
+  title: string;
+  actor_user_id: string;
+  created_at: string;
+};
+
+function profileUserIdFromBody(body: string | null): string | null {
+  if (!body) return null;
+  const idx = body.lastIndexOf("{");
+  if (idx < 0) return null;
+  try {
+    const parsed = JSON.parse(body.slice(idx)) as Record<string, unknown>;
+    const id = parsed.profile_user_id ?? parsed.user_id ?? parsed.actor_user_id;
+    return typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id) ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+function isNewMemberNotification(title: string, body: string | null): boolean {
+  if (title === "New member registered") return true;
+  if (/joined FlashPoint Army/i.test(title)) return true;
+  return Boolean(body && /registered and joined/i.test(body));
+}
+
+function matchJoinProfile(
+  n: { title: string; body: string | null; created_at: string },
+  activities: JoinActivity[]
+): string | null {
+  const fromBody = profileUserIdFromBody(n.body);
+  if (fromBody) return fromBody;
+  if (!isNewMemberNotification(n.title, n.body)) return null;
+
+  const formatted = formatNotificationDisplay(n).title;
+  const nameFromBody = n.body?.match(/^(.+?)\s+registered and joined\b/i)?.[1]?.trim() ?? null;
+  const at = new Date(n.created_at).getTime();
+  const candidates = activities.filter((activity) => {
+    if (!activity.actor_user_id) return false;
+    if (activity.title === n.title || activity.title === formatted) return true;
+    return Boolean(nameFromBody && activity.title.includes(nameFromBody));
+  });
+  const pool =
+    candidates.length > 0
+      ? candidates
+      : activities.filter((activity) => Math.abs(new Date(activity.created_at).getTime() - at) < 120_000);
+  if (!pool.length) return null;
+  pool.sort(
+    (a, b) =>
+      Math.abs(new Date(a.created_at).getTime() - at) - Math.abs(new Date(b.created_at).getTime() - at)
+  );
+  return pool[0]?.actor_user_id ?? null;
+}
 
 /** Long URLs with hundreds of UUIDs in `.in()` tend to time out (504); keep chunks small. */
 const IN_CHUNK_SIZE = 40;
@@ -100,15 +156,40 @@ export function NotificationMenu({ userId }: { userId: string }) {
           dismissedSet.add(row.event_id);
         }
       }
-      const merged: NotificationRow[] = eventRows
-        .filter((e) => !dismissedSet.has(e.id))
-        .map((e) => ({
+      const visible = eventRows.filter((e) => !dismissedSet.has(e.id));
+      let joinActivities: JoinActivity[] = [];
+      if (visible.some((e) => isNewMemberNotification(e.title, e.body))) {
+        const { data: activityRows } = await supabase
+          .from("community_activity")
+          .select("title, actor_user_id, created_at")
+          .eq("feed_category", "member")
+          .gte("created_at", sevenDaysAgo)
+          .not("actor_user_id", "is", null)
+          .order("created_at", { ascending: false })
+          .limit(MAX_EVENTS);
+        joinActivities = ((activityRows ?? []) as Array<{
+          title: string;
+          actor_user_id: string | null;
+          created_at: string;
+        }>)
+          .filter((row) => Boolean(row.actor_user_id))
+          .map((row) => ({
+            title: row.title,
+            actor_user_id: row.actor_user_id as string,
+            created_at: row.created_at,
+          }));
+      }
+      const merged: NotificationRow[] = visible.map((e) => {
+        const profileUserId = matchJoinProfile(e, joinActivities);
+        return {
           id: e.id,
           title: e.title,
           body: e.body,
           read_at: readByEvent.get(e.id) ?? null,
           created_at: e.created_at,
-        }));
+          profile_href: profileUserId ? mobilizeMemberProfileHref(profileUserId) : null,
+        };
+      });
       setItems(merged);
     } catch {
       /* Red 504 / network: keep previous items; avoid hammering Supabase */
@@ -323,7 +404,17 @@ export function NotificationMenu({ userId }: { userId: string }) {
                         lineHeight: 1.35,
                       }}
                     >
-                      {title}
+                      {n.profile_href ? (
+                        <Link
+                          href={n.profile_href}
+                          onClick={() => setAnchor(null)}
+                          style={{ color: "inherit", textDecoration: "underline" }}
+                        >
+                          {title}
+                        </Link>
+                      ) : (
+                        title
+                      )}
                     </Typography>
                     {body ? (
                       <Typography

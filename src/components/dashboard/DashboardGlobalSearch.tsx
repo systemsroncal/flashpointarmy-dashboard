@@ -281,30 +281,50 @@ export function DashboardGlobalSearch({ lightSurface = false }: { lightSurface?:
     };
   }, [query, runSearch]);
 
+  const searchIconColor = lightSurface ? "rgba(0,0,0,0.45)" : "rgba(255,255,255,0.5)";
+  const searchBorder = `1px solid ${searchIconColor}`;
   const fieldSx = lightSurface
     ? ({
         "& .MuiOutlinedInput-root": {
-          bgcolor: "rgba(0,0,0,0.04)",
+          bgcolor: "#ffffff",
           borderRadius: 99,
           color: "#0d0d0d",
           fontSize: "0.875rem",
-          "& fieldset": { borderColor: "rgba(0,0,0,0.12)" },
-          "&:hover fieldset": { borderColor: "rgba(0,0,0,0.22)" },
-          "&.Mui-focused fieldset": { borderColor: "#1877f2" },
+          "& fieldset": { border: searchBorder },
+          "&:hover fieldset": { border: searchBorder },
+          "&.Mui-focused fieldset": { border: searchBorder },
         },
-        "& .MuiInputBase-input::placeholder": { color: "rgba(0,0,0,0.45)", opacity: 1 },
+        "& .MuiInputBase-input": {
+          color: "#0d0d0d",
+          WebkitTextFillColor: "#0d0d0d",
+          caretColor: "#0d0d0d",
+        },
+        "& .MuiInputBase-input::placeholder": {
+          color: "rgba(0,0,0,0.45)",
+          WebkitTextFillColor: "rgba(0,0,0,0.45)",
+          opacity: 1,
+        },
       } as const)
     : ({
         "& .MuiOutlinedInput-root": {
-          bgcolor: "rgba(255,255,255,0.08)",
+          bgcolor: "#16181d",
           borderRadius: 99,
           color: "#f5f5f5",
           fontSize: "0.875rem",
-          "& fieldset": { borderColor: "rgba(255,215,0,0.22)" },
-          "&:hover fieldset": { borderColor: "rgba(255,215,0,0.35)" },
-          "&.Mui-focused fieldset": { borderColor: "primary.main" },
+          "& fieldset": { border: searchBorder },
+          "&:hover fieldset": { border: searchBorder },
+          "&.Mui-focused fieldset": { border: searchBorder },
         },
-        "& .MuiInputBase-input::placeholder": { color: "rgba(255,255,255,0.45)", opacity: 1 },
+        "& .MuiInputBase-input": {
+          color: "#f5f5f5",
+          WebkitTextFillColor: "#f5f5f5",
+          caretColor: "#f5f5f5",
+        },
+        "& .MuiInputBase-input::placeholder": {
+          color: "rgba(255,255,255,0.45)",
+          WebkitTextFillColor: "rgba(255,255,255,0.45)",
+          opacity: 1,
+        },
       } as const);
 
   const resultsScrollbarSx = lightSurface ? mobilizeLightScrollbarSx : mobilizeDarkScrollbarSx;
@@ -336,7 +356,7 @@ export function DashboardGlobalSearch({ lightSurface = false }: { lightSurface?:
           InputProps={{
             startAdornment: (
               <InputAdornment position="start">
-                <SearchIcon sx={{ fontSize: 20, color: "rgba(255,255,255,0.5)" }} />
+                <SearchIcon sx={{ fontSize: 20, color: searchIconColor }} />
               </InputAdornment>
             ),
           }}
@@ -407,7 +427,7 @@ export function DashboardGlobalSearch({ lightSurface = false }: { lightSurface?:
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
-                  <SearchIcon sx={{ fontSize: 20, color: "rgba(255,255,255,0.5)" }} />
+                  <SearchIcon sx={{ fontSize: 20, color: searchIconColor }} />
                 </InputAdornment>
               ),
             }}
