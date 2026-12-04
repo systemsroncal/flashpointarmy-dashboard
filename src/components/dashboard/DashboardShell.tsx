@@ -1922,7 +1922,12 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             <Box sx={{ flexGrow: 1 }} />
           )}
           {canAccessMobilize ? (
-            <DashboardGlobalSearch lightSurface={mobilizeToolbarOnLightSurface} />
+            <DashboardGlobalSearch
+              lightSurface={
+                mobileModuleTitleHeader ||
+                (mobilizeAppBarTransparent && mobilizeToolbarOnLightSurface)
+              }
+            />
           ) : null}
           <Box
             sx={{
