@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { insertGroupJoinActivity } from "@/lib/community/group-activity-feed";
 import { loadTrainingGraduateBadgesForUsers } from "@/lib/courses/course-completion";
 import { canAddMobilizeGroupMembers, isMobilizeSuperAdmin } from "@/lib/mobilize/mobilize-content-access";
+import { explainGroupLeaderError } from "@/lib/mobilize/explain-group-leader-error";
 import { requireMobilizeRead } from "@/lib/mobilize/mobilize-api";
 import { syncPlatformRoleForMobilizeGroupLeader } from "@/lib/mobilize/sync-group-leader-platform-role";
 import { sendGroupLeaderAssignedEmail } from "@/lib/mail/send-group-leader-assigned-email";
@@ -354,7 +355,7 @@ async function upsertApprovedGroupMember(
       .eq("id", existing.id)
       .select("*")
       .maybeSingle();
-    if (error) return { status: "error", error: error.message };
+    if (error) return { status: "error", error: explainGroupLeaderError(error.message) };
     if (targetRole === "leader" || existing.member_role === "leader") {
       await syncPlatformRoleForMobilizeGroupLeader(admin, userId, targetRole);
     }
@@ -386,7 +387,7 @@ async function upsertApprovedGroupMember(
     })
     .select("*")
     .maybeSingle();
-  if (insErr) return { status: "error", error: insErr.message };
+  if (insErr) return { status: "error", error: explainGroupLeaderError(insErr.message) };
   if (targetRole === "leader") {
     await syncPlatformRoleForMobilizeGroupLeader(admin, userId, "leader");
     const { data: group } = await admin

@@ -141,7 +141,13 @@ export async function GET(req: Request) {
 
   const allowed = await ensureMobilizeGroupManager(auth.admin, auth.userId, auth.roleNames);
   if (!allowed) {
-    return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+    return NextResponse.json(
+      {
+        error:
+          "Only site staff, a group owner, or a group leader can search people to add to a group.",
+      },
+      { status: 403 }
+    );
   }
 
   const roleFilters = [

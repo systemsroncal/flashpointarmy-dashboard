@@ -128,6 +128,7 @@ import { MobilizeGroupStateFlag } from "@/components/mobilize/MobilizeGroupState
 import { resolveMobilizeGroupStateInfo } from "@/lib/mobilize/group-state-flag";
 import { useDashboardUser } from "@/contexts/DashboardUserContext";
 import { useMobilizeToast } from "@/components/mobilize/MobilizeToastProvider";
+import { explainGroupLeaderError } from "@/lib/mobilize/explain-group-leader-error";
 
 type Group = {
   id: string;
@@ -343,6 +344,7 @@ export default function GroupDetailClient({ groupId }: { groupId: string }) {
     userId: string;
     name: string;
   } | null>(null);
+  const [leaderAddedNotice, setLeaderAddedNotice] = useState<string[] | null>(null);
   const [memberActionSaving, setMemberActionSaving] = useState(false);
   const [addMemberOpen, setAddMemberOpen] = useState(false);
   const [eventSaving, setEventSaving] = useState(false);
@@ -833,6 +835,11 @@ export default function GroupDetailClient({ groupId }: { groupId: string }) {
   }
 
   async function setMemberRole(uid: string, role: "leader" | "member") {
+    const displayName =
+      members.find((m) => m.user_id === uid)?.display_name?.trim() ||
+      promoteLeaderConfirm?.name ||
+      memberRoleDialog?.name ||
+      "This user";
     try {
       const res = await fetch(`/api/mobilize/groups/${groupId}/members/${uid}`, {
         method: "PATCH",
@@ -840,14 +847,18 @@ export default function GroupDetailClient({ groupId }: { groupId: string }) {
         body: JSON.stringify({ member_role: role }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Role update failed.");
-      toast("Group role updated.", "success");
+      if (!res.ok) throw new Error(explainGroupLeaderError(json.error || "Role update failed."));
       setMemberRoleDialog(null);
       setPromoteLeaderConfirm(null);
+      if (role === "leader") {
+        setLeaderAddedNotice([displayName]);
+      } else {
+        toast("Group role updated.", "success");
+      }
       await loadMembers();
       await loadGroup();
     } catch (e) {
-      toast(e instanceof Error ? e.message : "Role update failed.", "error");
+      toast(explainGroupLeaderError(e instanceof Error ? e.message : "Role update failed."), "error");
     } finally {
       setMemberActionSaving(false);
     }
@@ -995,6 +1006,9 @@ export default function GroupDetailClient({ groupId }: { groupId: string }) {
       toast("Select a primary owner.", "error");
       return;
     }
+    const previousLeaderIds = members
+      .filter((m) => m.member_role === "leader" && m.membership_status === "approved")
+      .map((m) => m.user_id);
     const leaderIds = isSuperAdmin
       ? [...new Set([...editForm.leader_user_ids, editForm.created_by].filter(Boolean))]
       : [];
@@ -1041,13 +1055,26 @@ export default function GroupDetailClient({ groupId }: { groupId: string }) {
         }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Update failed.");
-      toast("Group updated.", "success");
+      if (!res.ok) throw new Error(explainGroupLeaderError(json.error || "Update failed."));
+      const addedLeaderIds = leaderIds.filter((id) => !previousLeaderIds.includes(id));
+      if (addedLeaderIds.length) {
+        const names = addedLeaderIds.map((id) => {
+          const fromCandidates = ownerCandidates
+            .find((c) => c.userId === id)
+            ?.label.replace(/\s*\([^)]*\)\s*$/, "")
+            .trim();
+          const fromMembers = members.find((m) => m.user_id === id)?.display_name?.trim();
+          return fromMembers || fromCandidates || "This user";
+        });
+        setLeaderAddedNotice(names);
+      } else {
+        toast("Group updated.", "success");
+      }
       setEditOpen(false);
       await loadGroup();
       if (isApproved) await loadMembers();
     } catch (e) {
-      toast(e instanceof Error ? e.message : "Update failed.", "error");
+      toast(explainGroupLeaderError(e instanceof Error ? e.message : "Update failed."), "error");
     } finally {
       setEditSaving(false);
     }
@@ -2382,6 +2409,37 @@ export default function GroupDetailClient({ groupId }: { groupId: string }) {
           </Button>
           <Button variant="contained" onClick={requestMemberRoleSave} disabled={memberActionSaving}>
             Save
+          </Button>
+        </DialogActions>
+      </MobilizeDialog>
+
+      <MobilizeDialog
+        open={!!leaderAddedNotice?.length}
+        onClose={() => setLeaderAddedNotice(null)}
+        fullWidth
+        maxWidth="xs"
+      >
+        <DialogTitle>Added as group leader</DialogTitle>
+        <DialogContent>
+          <Typography>
+            {leaderAddedNotice && leaderAddedNotice.length > 1 ? (
+              <>
+                These users have been added as group leaders:{" "}
+                <strong>{leaderAddedNotice.join(", ")}</strong>. Each of them needs to sign in, or
+                refresh the page if they are already signed in, to accept the terms and conditions.
+              </>
+            ) : (
+              <>
+                <strong>{leaderAddedNotice?.[0] ?? "This user"}</strong> has been added as a group
+                leader. They need to sign in, or refresh the page if they are already signed in, to
+                accept the terms and conditions.
+              </>
+            )}
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button variant="contained" onClick={() => setLeaderAddedNotice(null)}>
+            OK
           </Button>
         </DialogActions>
       </MobilizeDialog>

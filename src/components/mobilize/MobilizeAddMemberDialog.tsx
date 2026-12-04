@@ -25,6 +25,7 @@ import {
 import { MobilizeDialog } from "@/components/mobilize/MobilizeDialog";
 import { useMobilizeToast } from "@/components/mobilize/MobilizeToastProvider";
 import { publicAssetSrc } from "@/lib/media/public-asset-url";
+import { explainGroupLeaderError } from "@/lib/mobilize/explain-group-leader-error";
 
 export type AddMemberSearchableUser = {
   id: string;
@@ -174,18 +175,21 @@ export function MobilizeAddMemberDialog({
         notFound?: string[];
         failed?: { id: string; error: string }[];
       };
-      if (!res.ok) throw new Error(json.error || "Failed to add members.");
+      if (!res.ok) throw new Error(explainGroupLeaderError(json.error || "Failed to add members."));
 
       const added = json.added ?? 0;
       const already = json.alreadyMember?.length ?? 0;
       const notFound = json.notFound?.length ?? 0;
-      const failed = json.failed?.length ?? 0;
+      const failed = json.failed ?? [];
+      const failedDetail = [
+        ...new Set(failed.map((f) => explainGroupLeaderError(f.error)).filter(Boolean)),
+      ].join("; ");
 
       if (added > 0) {
         const notes: string[] = [];
         if (already > 0) notes.push(`${already} already member(s)`);
         if (notFound > 0) notes.push(`${notFound} email(s) not found`);
-        if (failed > 0) notes.push(`${failed} failed`);
+        if (failed.length > 0) notes.push(failedDetail || `${failed.length} could not be added`);
         const suffix = notes.length ? ` (${notes.join(", ")})` : "";
         toast(`${added} member${added === 1 ? "" : "s"} added${suffix}.`, "success");
         onAdded();
@@ -193,7 +197,7 @@ export function MobilizeAddMemberDialog({
         const reasons: string[] = [];
         if (already > 0) reasons.push(`${already} already member(s)`);
         if (notFound > 0) reasons.push(`${notFound} email(s) not found`);
-        if (failed > 0) reasons.push(`${failed} failed`);
+        if (failed.length > 0) reasons.push(failedDetail || `${failed.length} could not be added`);
         toast(
           reasons.length
             ? `No members added: ${reasons.join(", ")}.`
@@ -203,7 +207,10 @@ export function MobilizeAddMemberDialog({
         setAdding(false);
       }
     } catch (e) {
-      toast(e instanceof Error ? e.message : "Failed to add members.", "error");
+      toast(
+        explainGroupLeaderError(e instanceof Error ? e.message : "Failed to add members."),
+        "error"
+      );
       setAdding(false);
     }
   }

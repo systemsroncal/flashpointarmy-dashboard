@@ -19,7 +19,18 @@ export type MobilizeAuthOk = {
  */
 export async function requireMobilizeRead(): Promise<MobilizeAuthOk | NextResponse> {
   const authResult = await requireApiAuth();
-  if ("response" in authResult) return authResult.response;
+  if ("response" in authResult) {
+    const status = authResult.response.status;
+    return NextResponse.json(
+      {
+        error:
+          status === 401
+            ? "Your session is missing or expired. Sign in again, then retry."
+            : "Your account cannot open Chapters. A super admin must grant Mobilize access.",
+      },
+      { status: status === 401 ? 401 : 403 }
+    );
+  }
   const { supabase, user } = authResult;
   const [roleNames, settingsRes] = await Promise.all([
     loadUserRoleNames(supabase, user.id),
@@ -41,7 +52,13 @@ export async function requireMobilizeRead(): Promise<MobilizeAuthOk | NextRespon
       viewerUserIds,
     })
   ) {
-    return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+    return NextResponse.json(
+      {
+        error:
+          "Your account cannot open Chapters. A super admin must add your role or your user to the Mobilize access list.",
+      },
+      { status: 403 }
+    );
   }
   return { userId: user.id, admin: createAdminClient(), roleNames };
 }

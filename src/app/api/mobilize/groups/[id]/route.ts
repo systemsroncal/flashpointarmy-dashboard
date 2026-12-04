@@ -3,6 +3,7 @@ import { applyMobilizeGroupOwnerAndLeaders } from "@/lib/mobilize/sync-group-lea
 import { approvePendingMembersForOpenGroup } from "@/lib/mobilize/join-group-membership";
 import { syncEnrollmentWithListedVisibility } from "@/lib/mobilize/chapter-subgroup";
 import { NextResponse } from "next/server";
+import { explainGroupLeaderError } from "@/lib/mobilize/explain-group-leader-error";
 import { requireMobilizeRead } from "@/lib/mobilize/mobilize-api";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -68,7 +69,13 @@ export async function PATCH(req: Request, ctx: Ctx) {
   const isLeader = leader?.member_role === "leader";
   const isCreator = group.created_by === auth.userId;
   if (!isLeader && !isCreator && !isSuperAdmin) {
-    return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+    return NextResponse.json(
+      {
+        error:
+          "Only a group leader, the group owner, or a super admin can edit this group and its leaders.",
+      },
+      { status: 403 }
+    );
   }
 
   const body = (await req.json()) as Record<string, unknown>;
@@ -120,7 +127,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
       ownershipSynced = true;
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Failed to sync group administrators.";
-      return NextResponse.json({ error: msg }, { status: 400 });
+      return NextResponse.json({ error: explainGroupLeaderError(msg) }, { status: 400 });
     }
   }
   if ("visibility" in patch) {

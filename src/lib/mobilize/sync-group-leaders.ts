@@ -1,10 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { sendGroupLeaderAssignedEmail } from "@/lib/mail/send-group-leader-assigned-email";
+import { syncPlatformRoleForMobilizeGroupLeader } from "@/lib/mobilize/sync-group-leader-platform-role";
 
 async function ensureApprovedLeader(
   admin: SupabaseClient,
   groupId: string,
   userId: string
-): Promise<void> {
+): Promise<boolean> {
   const { data: existing } = await admin
     .from("mobilize_group_members")
     .select("id, member_role, membership_status")
@@ -12,20 +14,52 @@ async function ensureApprovedLeader(
     .eq("user_id", userId)
     .maybeSingle();
 
+  const alreadyLeader =
+    existing?.membership_status === "approved" && existing.member_role === "leader";
+
   if (existing) {
-    await admin
-      .from("mobilize_group_members")
-      .update({ member_role: "leader", membership_status: "approved" })
-      .eq("id", existing.id);
-    return;
+    const patch: {
+      member_role: string;
+      membership_status: string;
+      leader_terms_accepted_at?: string | null;
+      leader_terms_version?: number | null;
+    } = { member_role: "leader", membership_status: "approved" };
+    if (!alreadyLeader) {
+      patch.leader_terms_accepted_at = null;
+      patch.leader_terms_version = null;
+    }
+    const { error } = await admin.from("mobilize_group_members").update(patch).eq("id", existing.id);
+    if (error) throw new Error(error.message);
+  } else {
+    const { error } = await admin.from("mobilize_group_members").insert({
+      group_id: groupId,
+      user_id: userId,
+      member_role: "leader",
+      membership_status: "approved",
+      leader_terms_accepted_at: null,
+      leader_terms_version: null,
+    });
+    if (error) throw new Error(error.message);
   }
 
-  await admin.from("mobilize_group_members").insert({
-    group_id: groupId,
-    user_id: userId,
-    member_role: "leader",
-    membership_status: "approved",
-  });
+  if (!alreadyLeader) {
+    const sync = await syncPlatformRoleForMobilizeGroupLeader(admin, userId, "leader");
+    if (!sync.ok) {
+      console.error("[sync-group-leader-platform-role]", sync.error);
+    }
+    const { data: group } = await admin
+      .from("mobilize_groups")
+      .select("name")
+      .eq("id", groupId)
+      .maybeSingle();
+    await sendGroupLeaderAssignedEmail(admin, {
+      userId,
+      groupId,
+      groupName: String(group?.name ?? "your group"),
+    });
+  }
+
+  return !alreadyLeader;
 }
 
 async function countApprovedLeaders(admin: SupabaseClient, groupId: string): Promise<number> {

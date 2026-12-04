@@ -4,6 +4,7 @@ import {
   canChangeMobilizeGroupMemberRole,
   canManageMobilizeGroupMembers,
 } from "@/lib/mobilize/mobilize-content-access";
+import { explainGroupLeaderError } from "@/lib/mobilize/explain-group-leader-error";
 import { requireMobilizeRead } from "@/lib/mobilize/mobilize-api";
 import { syncPlatformRoleForMobilizeGroupLeader } from "@/lib/mobilize/sync-group-leader-platform-role";
 import { sendGroupLeaderAssignedEmail } from "@/lib/mail/send-group-leader-assigned-email";
@@ -135,7 +136,13 @@ export async function DELETE(_req: Request, ctx: Ctx) {
 
   const access = await loadGroupMemberAccess(auth.admin, id, auth.userId, auth.roleNames);
   if (!access.allowed || !access.group) {
-    return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+    return NextResponse.json(
+      {
+        error:
+          "Only a group leader, the group owner, the chapter owner, or site staff can remove this member.",
+      },
+      { status: 403 }
+    );
   }
 
   if (memberUserId === access.group.created_by) {
@@ -156,7 +163,13 @@ export async function PATCH(req: Request, ctx: Ctx) {
 
   const access = await loadGroupMemberAccess(auth.admin, id, auth.userId, auth.roleNames);
   if (!access.allowed) {
-    return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+    return NextResponse.json(
+      {
+        error:
+          "Only a group leader, the group owner, the chapter owner, or site staff can change this person's group role.",
+      },
+      { status: 403 }
+    );
   }
 
   const body = (await req.json()) as {
@@ -180,11 +193,23 @@ export async function PATCH(req: Request, ctx: Ctx) {
       .maybeSingle();
 
     if (tErr || !target) {
-      return NextResponse.json({ error: "Member row not found." }, { status: 404 });
+      return NextResponse.json(
+        {
+          error:
+            "This person is not in the group. Add them as a member first, then make them a group leader.",
+        },
+        { status: 404 }
+      );
     }
 
     if (target.membership_status !== "approved") {
-      return NextResponse.json({ error: "Can only change role for approved members." }, { status: 400 });
+      return NextResponse.json(
+        {
+          error:
+            "This person is not an approved member yet. Approve the membership before making them a group leader.",
+        },
+        { status: 400 }
+      );
     }
 
     if (body.member_role === "member" && target.member_role === "leader") {
@@ -225,7 +250,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
       .select("*")
       .maybeSingle();
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return NextResponse.json({ error: explainGroupLeaderError(error.message) }, { status: 500 });
     if (!data) return NextResponse.json({ error: "Member row not found." }, { status: 404 });
 
     const sync = await syncPlatformRoleForMobilizeGroupLeader(
@@ -233,8 +258,10 @@ export async function PATCH(req: Request, ctx: Ctx) {
       memberUserId,
       body.member_role
     );
+    // The group seat is already saved. A platform-role sync failure must not
+    // surface as "not authenticated" / unauthorized after a successful promotion.
     if (!sync.ok) {
-      return NextResponse.json({ error: sync.error, membership: data }, { status: 500 });
+      console.error("[sync-group-leader-platform-role]", sync.error);
     }
 
     if (promotedToLeader) {
