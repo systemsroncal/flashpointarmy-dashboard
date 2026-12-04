@@ -7,6 +7,7 @@ import { requireApiAuth } from "@/lib/auth/server-session";
 import { isChapterStaffRole, loadUserRoleNames } from "@/lib/auth/user-roles";
 import { parseCommunityMemberRemoteSortKey, parseCommunityMemberSortAscending } from "@/lib/community/community-table-sort";
 import { loadTrainingGraduateBadgesForUsers } from "@/lib/courses/course-completion";
+import { leaderTermsAcceptanceIsCurrent } from "@/lib/mobilize/group-leader-terms";
 import { can } from "@/types/permissions";
 import { createAdminClient } from "@/utils/supabase/admin";
 
@@ -28,6 +29,41 @@ type LeaderRpcRow = {
   zip_code: string | null;
   total_count: number | string | null;
 };
+
+/** Assigned Mobilize group leaders only. Registered leaders with no group seat stay unset. */
+async function loadGroupLeaderTermsStatus(
+  admin: ReturnType<typeof createAdminClient>,
+  userIds: string[]
+): Promise<Map<string, "accepted" | "pending">> {
+  const status = new Map<string, "accepted" | "pending">();
+  if (!userIds.length) return status;
+
+  const { data, error } = await admin
+    .from("mobilize_group_members")
+    .select("user_id, leader_terms_accepted_at, leader_terms_version")
+    .in("user_id", userIds)
+    .eq("member_role", "leader")
+    .eq("membership_status", "approved");
+  if (error || !data) return status;
+
+  for (const row of data as {
+    user_id: string;
+    leader_terms_accepted_at: string | null;
+    leader_terms_version: number | null;
+  }[]) {
+    const accepted = leaderTermsAcceptanceIsCurrent(
+      row.leader_terms_accepted_at,
+      row.leader_terms_version
+    );
+    const current = status.get(row.user_id);
+    if (!accepted || current === "pending") {
+      status.set(row.user_id, "pending");
+    } else if (!current) {
+      status.set(row.user_id, "accepted");
+    }
+  }
+  return status;
+}
 
 function sortColumn(sort: string): string {
   switch (sort) {
@@ -135,6 +171,7 @@ export async function GET(req: Request) {
   );
   const roleByUser = await listRoleNamesByUserIds(admin, userIds);
   const badges = await loadTrainingGraduateBadgesForUsers(admin, userIds);
+  const groupLeaderTerms = await loadGroupLeaderTermsStatus(admin, userIds);
 
   const rows = rpcRows.map((u) => {
     const p = profileById.get(u.id as string);
@@ -158,6 +195,7 @@ export async function GET(req: Request) {
       local_leader_verified: Boolean(p?.local_leader_verified),
       role_names: (roleByUser.get(u.id as string) ?? ["local_leader"]).sort(),
       training_graduate_badge: badges.get(u.id as string) ?? null,
+      group_leader_terms: groupLeaderTerms.get(u.id as string) ?? null,
     };
   });
 

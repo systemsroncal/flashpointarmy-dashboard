@@ -1,5 +1,7 @@
 "use client";
 
+import Check from "@mui/icons-material/Check";
+import Close from "@mui/icons-material/Close";
 import DeleteOutline from "@mui/icons-material/DeleteOutline";
 import DownloadOutlined from "@mui/icons-material/DownloadOutlined";
 import Edit from "@mui/icons-material/Edit";
@@ -88,6 +90,11 @@ export type CommunityUserRow = {
   verified_at?: string | null;
   /** Biblical Citizenship graduate badge, when applicable. */
   training_graduate_badge?: TrainingGraduateBadgeRole | null;
+  /**
+   * Leaders table only. Null when the person registered as a leader but was never
+   * assigned as a Mobilize group leader.
+   */
+  group_leader_terms?: "accepted" | "pending" | null;
 };
 
 export type ChapterOption = {
@@ -176,13 +183,30 @@ function addRoleMenuOptions(
   return [];
 }
 
+const DIRECTORY_ROLE_OPTIONS: EditableRole[] = [
+  "member",
+  "local_leader",
+  "admin",
+  "sub_admin",
+  "super_admin",
+];
+
 function editRoleMenuOptions(
-  variant: "community" | "leaders" | "admins",
+  _variant: "community" | "leaders" | "admins",
   isSuperAdmin: boolean
 ): EditableRole[] {
-  if (variant === "admins") return isSuperAdmin ? ["admin", "sub_admin", "super_admin"] : [];
-  if (isSuperAdmin) return ["member", "local_leader", "admin", "sub_admin"];
-  return [];
+  return isSuperAdmin ? DIRECTORY_ROLE_OPTIONS : [];
+}
+
+function roleStaysOnPage(
+  roleNames: string[],
+  variant: "community" | "leaders" | "admins"
+): boolean {
+  if (variant === "admins") {
+    return roleNames.some((role) => role === "admin" || role === "sub_admin" || role === "super_admin");
+  }
+  if (variant === "leaders") return roleNames.includes("local_leader");
+  return roleNames.includes("member");
 }
 
 function roleLabelsFromUser(
@@ -502,11 +526,49 @@ export function CommunitySection({
   }
 
   function canEditRoleInForm(u: CommunityUserRow): boolean {
-    if (isProtectedSuperAdminUserId(u.id)) return false;
-    if (isAdmins) return isSuperAdmin;
     if (!isSuperAdmin) return false;
-    if (u.role_names?.includes("super_admin")) return false;
+    if (isProtectedSuperAdminUserId(u.id)) return false;
+    if (u.id === currentUserId) return false;
     return true;
+  }
+
+  const [tableRoleSavingId, setTableRoleSavingId] = useState<string | null>(null);
+
+  async function applyDirectoryRole(u: CommunityUserRow, roleName: EditableRole): Promise<boolean> {
+    setTableRoleSavingId(u.id);
+    setEditRoleSaving(true);
+    setEditRoleError(null);
+    try {
+      const res = await fetch(`/api/community/members/${u.id}/set-role`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ roleName }),
+      });
+      const data = (await res.json()) as { error?: string; role_names?: string[] };
+      if (!res.ok) {
+        const message = data.error || "Could not update role.";
+        setEditRoleError(message);
+        setInviteFlash(`ERROR:${message}`);
+        window.setTimeout(() => setInviteFlash(null), 10000);
+        return false;
+      }
+      const nextRoles = data.role_names ?? [roleName];
+      if (roleStaysOnPage(nextRoles, variant)) {
+        setUsers((prev) => prev.map((row) => (row.id === u.id ? { ...row, role_names: nextRoles } : row)));
+      } else {
+        setUsers((prev) => prev.filter((row) => row.id !== u.id));
+        if (remoteMode) setTotalCount((count) => Math.max(0, count - 1));
+      }
+      setViewUser((v) => (v && v.id === u.id ? { ...v, role_names: nextRoles } : v));
+      setEditUser((e) => (e && e.id === u.id ? { ...e, role_names: nextRoles } : e));
+      setEditRoleDraft(roleName);
+      setInviteFlash(`Role updated to ${EDITABLE_ROLE_LABELS[roleName]}.`);
+      window.setTimeout(() => setInviteFlash(null), 8000);
+      return true;
+    } finally {
+      setTableRoleSavingId(null);
+      setEditRoleSaving(false);
+    }
   }
 
   async function applyPrimaryRole(
@@ -1094,19 +1156,7 @@ export function CommunitySection({
         editRoleCurrent !== null &&
         editRoleCurrent !== editRoleNext
       ) {
-        let roleSaved = true;
-        if (
-          isAdmins &&
-          (editRoleNext === "admin" || editRoleNext === "sub_admin" || editRoleNext === "super_admin")
-        ) {
-          roleSaved = await applyStaffRoleSwitch(editUser, editRoleNext, "edit");
-        } else if (editRoleNext === "admin") {
-          roleSaved = await applyAdminRole(editUser, "edit");
-        } else if (editRoleNext === "sub_admin") {
-          roleSaved = await applySubAdminRole(editUser, "edit");
-        } else if (editRoleNext === "member" || editRoleNext === "local_leader") {
-          roleSaved = await applyPrimaryRole(editUser, editRoleNext, "edit");
-        }
+        const roleSaved = await applyDirectoryRole(editUser, editRoleNext);
         if (!roleSaved) return;
       }
       setEditNewPassword("");
@@ -1875,6 +1925,9 @@ export function CommunitySection({
                 Role
               </TableSortLabel>
             </TableCell>
+            {isLeaders ? (
+              <TableCell sx={{ color: "primary.main" }}>Group terms</TableCell>
+            ) : null}
             {showActionsColumn ? (
               <TableCell sx={{ color: "primary.main" }} align="right">
                 Actions
@@ -1965,7 +2018,51 @@ export function CommunitySection({
               <TableCell>
                 {u.created_at ? new Date(u.created_at).toLocaleDateString() : "—"}
               </TableCell>
-              <TableCell>{tableRoleLabel(u, variant)}</TableCell>
+              <TableCell>
+                {canEditRoleInForm(u) ? (
+                  <FormControl size="small" sx={{ minWidth: 168 }}>
+                    <Select
+                      value={clampEditableRole(editableRoleFromUser(u, variant), DIRECTORY_ROLE_OPTIONS)}
+                      disabled={tableRoleSavingId === u.id}
+                      onChange={(e) => {
+                        const next = e.target.value as EditableRole;
+                        const current = clampEditableRole(
+                          editableRoleFromUser(u, variant),
+                          DIRECTORY_ROLE_OPTIONS
+                        );
+                        if (next === current) return;
+                        const ok = window.confirm(
+                          `Change this user's role to ${EDITABLE_ROLE_LABELS[next]}?`
+                        );
+                        if (!ok) return;
+                        void applyDirectoryRole(u, next);
+                      }}
+                      inputProps={{ "aria-label": `Role for ${u.email}` }}
+                    >
+                      {DIRECTORY_ROLE_OPTIONS.map((role) => (
+                        <MenuItem key={role} value={role}>
+                          {EDITABLE_ROLE_LABELS[role]}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                ) : (
+                  tableRoleLabel(u, variant)
+                )}
+              </TableCell>
+              {isLeaders ? (
+                <TableCell>
+                  {u.group_leader_terms === "accepted" ? (
+                    <Tooltip title="Assigned as a group leader and accepted the terms.">
+                      <Check sx={{ color: "success.main" }} fontSize="small" aria-label="Terms accepted" />
+                    </Tooltip>
+                  ) : u.group_leader_terms === "pending" ? (
+                    <Tooltip title="Assigned as a group leader and has not accepted the terms.">
+                      <Close sx={{ color: "error.main" }} fontSize="small" aria-label="Terms not accepted" />
+                    </Tooltip>
+                  ) : null}
+                </TableCell>
+              ) : null}
               {showActionsColumn ? (
                 <TableCell align="right">
                   <IconButton
