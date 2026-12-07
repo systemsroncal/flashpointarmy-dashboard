@@ -4,8 +4,8 @@ import {
   MOBILIZE_CHAPTERS_HREF,
   MOBILIZE_MY_GROUPS_HREF,
 } from "@/lib/mobilize/mobilize-nav-config";
+import ChurchOutlinedIcon from "@mui/icons-material/ChurchOutlined";
 import Groups2OutlinedIcon from "@mui/icons-material/Groups2Outlined";
-import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
 import { ListItem, ListItemButton, ListItemIcon, ListItemText } from "@mui/material";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -109,7 +109,7 @@ export function ChaptersGroupsNavGroup({ onNavigate, disabled = false }: Props) 
       <NavRow
         label="Chapters & Groups"
         href={disabled ? undefined : MOBILIZE_CHAPTERS_HREF}
-        icon={<GroupsOutlinedIcon />}
+        icon={<ChurchOutlinedIcon />}
         selected={chaptersSelected}
         disabled={disabled}
         tour="nav-chapters-groups"
