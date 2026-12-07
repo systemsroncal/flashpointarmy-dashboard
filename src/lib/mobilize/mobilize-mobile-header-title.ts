@@ -11,10 +11,10 @@ export function resolveMobilizeMobileHeaderTitle(pathname: string): string | nul
     return "Feed";
   }
   if (pathname === MOBILIZE_CHAPTERS_HREF) {
-    return "Chapters";
+    return "FlashPoint Live";
   }
   if (pathname === MOBILIZE_MY_CHAPTERS_HREF) {
-    return "My Groups";
+    return "My FP Live Groups";
   }
   return null;
 }
