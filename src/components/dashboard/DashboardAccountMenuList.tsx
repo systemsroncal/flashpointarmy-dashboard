@@ -62,7 +62,7 @@ export function DashboardAccountMenuList({
         <ListItemIcon>
           <GroupsOutlinedIcon fontSize="small" />
         </ListItemIcon>
-        <ListItemText primary="My Groups" />
+        <ListItemText primary="My FP Live Groups" />
       </MenuItem>
       {SHOW_MOBILIZE_DIRECT_MESSAGES ? (
         <MenuItem

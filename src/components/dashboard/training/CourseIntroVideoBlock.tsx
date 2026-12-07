@@ -103,11 +103,10 @@ export function CourseIntroVideoBlock({
           </Box>
           <Box
             sx={{
-              position: "relative",
               borderRadius: 1.5,
               overflow: "hidden",
-              aspectRatio: "1 / 1",
               width: "100%",
+              lineHeight: 0,
               boxShadow: "0 12px 32px rgba(0,0,0,0.35)",
             }}
           >
@@ -116,11 +115,9 @@ export function CourseIntroVideoBlock({
               src={posterSrc}
               alt="Biblical Citizenship in Modern America — Full Course"
               sx={{
-                position: "absolute",
-                inset: 0,
                 width: "100%",
-                height: "100%",
-                objectFit: "cover",
+                height: "auto",
+                objectFit: "contain",
                 display: "block",
               }}
             />

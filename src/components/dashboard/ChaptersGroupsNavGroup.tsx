@@ -82,6 +82,8 @@ function NavRow({
             variant: "body2",
             fontWeight: 600,
             fontSize: "calc(0.82rem + 3px)",
+            lineHeight: 1.25,
+            sx: { whiteSpace: "normal" },
             color: disabled
               ? "rgba(255,255,255,0.45)"
               : selected
@@ -105,7 +107,7 @@ export function ChaptersGroupsNavGroup({ onNavigate, disabled = false }: Props) 
   return (
     <>
       <NavRow
-        label="Chapters"
+        label="FlashPoint Live"
         href={disabled ? undefined : MOBILIZE_CHAPTERS_HREF}
         icon={<GroupsOutlinedIcon />}
         selected={chaptersSelected}
@@ -114,7 +116,7 @@ export function ChaptersGroupsNavGroup({ onNavigate, disabled = false }: Props) 
         onNavigate={onNavigate}
       />
       <NavRow
-        label="My Groups"
+        label="My FP Live Groups"
         href={disabled ? undefined : MOBILIZE_MY_GROUPS_HREF}
         icon={<Groups2OutlinedIcon />}
         selected={myGroupsSelected}
