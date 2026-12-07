@@ -100,7 +100,7 @@ export default function MyGroupsPage() {
             gutterBottom
             sx={dashboardMobileHiddenPageTitleSx}
           >
-            My FP Live Groups
+            My FP Life Groups
           </Typography>
           <Typography variant="body2" sx={dashboardLightPageIntroSx}>
             Groups you belong to or lead. Open a group to view feed, events, and members.

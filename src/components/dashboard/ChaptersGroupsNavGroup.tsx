@@ -107,7 +107,7 @@ export function ChaptersGroupsNavGroup({ onNavigate, disabled = false }: Props) 
   return (
     <>
       <NavRow
-        label="FlashPoint Live"
+        label="Chapters & Groups"
         href={disabled ? undefined : MOBILIZE_CHAPTERS_HREF}
         icon={<GroupsOutlinedIcon />}
         selected={chaptersSelected}
@@ -116,7 +116,7 @@ export function ChaptersGroupsNavGroup({ onNavigate, disabled = false }: Props) 
         onNavigate={onNavigate}
       />
       <NavRow
-        label="My FP Live Groups"
+        label="My FP Life Groups"
         href={disabled ? undefined : MOBILIZE_MY_GROUPS_HREF}
         icon={<Groups2OutlinedIcon />}
         selected={myGroupsSelected}

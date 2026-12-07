@@ -174,7 +174,7 @@ const MOBILIZE_DRAWER_NAV_BASE: NavItem[] = [
     icon: <MapIcon />,
   },
   {
-    label: "My FP Live Groups",
+    label: "My FP Life Groups",
     href: `${MOBILIZE_PREFIX}/my-groups`,
     module: MODULE_SLUGS.movilization,
     icon: <Groups2OutlinedIcon />,
