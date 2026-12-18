@@ -9,4 +9,5 @@ export NODE_ENV=production
 export NODE_OPTIONS="${NODE_OPTIONS:---dns-result-order=ipv4first}"
 # Drop inherited PORT so Next + .env do not fight `-p`.
 unset PORT 2>/dev/null || true
-exec node "./node_modules/next/dist/bin/next" start -p "$LISTEN_PORT"
+# Localhost only. Nginx is the public TLS endpoint and overwrites X-Real-IP.
+exec node "./node_modules/next/dist/bin/next" start -H 127.0.0.1 -p "$LISTEN_PORT"
