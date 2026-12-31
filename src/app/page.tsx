@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 export default async function Home() {
   const { user, staleSessionCleared } = await getServerAuth();
   if (user) {
-    redirect("/dashboard/home");
+    redirect("/dashboard");
   }
   redirect(staleSessionCleared ? "/login?reason=session_expired" : "/login");
 }

@@ -8,9 +8,6 @@ export type SocialReactionBlock = {
   viewer_reaction: ReactionType | null;
 };
 
-/** Null / missing = ordinary post. */
-export type FeedPostCategory = "poll" | "prayer_request" | "answered_prayer";
-
 export type UnifiedFeedPost = {
   id: string;
   kind: "group_message" | "profile_post";
@@ -31,7 +28,6 @@ export type UnifiedFeedPost = {
   post_id?: string;
   /** True when the signed-in viewer has saved this post. */
   viewer_bookmarked?: boolean;
-  post_category?: FeedPostCategory | null;
 };
 
 export type RecommendedUser = MobilizeAuthorSummary & {

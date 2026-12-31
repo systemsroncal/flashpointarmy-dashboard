@@ -109,19 +109,7 @@ type Props = {
   /** Replaces the visibility pill with a comments-policy select (group feed leaders). */
   commentsPolicy?: MobilizePostCommentsPolicy;
   onCommentsPolicyChange?: (policy: MobilizePostCommentsPolicy) => void;
-  /** Dashboard home: replaces the compact launcher bar with a full composer card. */
-  renderLauncher?: (api: ComposerLauncherApi) => ReactNode;
   children?: ReactNode;
-};
-
-export type ComposerLauncherApi = {
-  open: (intent?: "compose" | "emoji" | "video" | "image") => void;
-  submit: () => void;
-  canSubmit: boolean;
-  busy: boolean;
-  draftText: string;
-  charCount: number;
-  maxChars: number;
 };
 
 function YoutubePlayIcon() {
@@ -171,7 +159,6 @@ export function MobilizeSocialPostEditor({
   launcher = false,
   commentsPolicy,
   onCommentsPolicyChange,
-  renderLauncher,
   children,
 }: Props): ReactElement {
   const toast = useMobilizeToast();
@@ -1046,17 +1033,7 @@ export function MobilizeSocialPostEditor({
 
   const body = launcher ? (
     <>
-      {renderLauncher
-        ? renderLauncher({
-            open: openComposer,
-            submit: handlePostClick,
-            canSubmit: postEnabled && charsLeft >= 0,
-            busy: disabled || posting || uploading,
-            draftText: draftPlain,
-            charCount,
-            maxChars: MAX_CHARS,
-          })
-        : launcherBar}
+      {launcherBar}
       <MobilizeDialog
         open={composerOpen}
         onClose={() => {

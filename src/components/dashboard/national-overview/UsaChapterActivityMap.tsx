@@ -115,7 +115,6 @@ export function UsaChapterActivityMap({
   onSelectState,
   onClosePopup,
   children,
-  compact = false,
 }: {
   chapterCountByState: Map<string, number>;
   /** Per state: members (incl. leaders) from city file; map fill only. */
@@ -125,8 +124,6 @@ export function UsaChapterActivityMap({
   onSelectState: (stateCode: string) => void;
   onClosePopup: () => void;
   children: ReactNode;
-  /** Sidebar thumbnail: no frame, zoom buttons or legend; state details open in a dialog. */
-  compact?: boolean;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const mapViewRef = useRef<MapView>(DEFAULT_MAP_VIEW);
@@ -268,8 +265,8 @@ export function UsaChapterActivityMap({
 
   const theme = useTheme();
   const isMobileMap = useMediaQuery(theme.breakpoints.down("md"));
-  const showInlinePopup = popupOpen && !isMobileMap && !compact;
-  const showMobilePopup = popupOpen && (isMobileMap || compact);
+  const showInlinePopup = popupOpen && !isMobileMap;
+  const showMobilePopup = popupOpen && isMobileMap;
 
   const popupHeader = (
     <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 1, gap: 1 }}>
@@ -301,9 +298,9 @@ export function UsaChapterActivityMap({
           position: "relative",
           borderRadius: 1,
           overflow: "hidden",
-          border: compact ? "none" : "1px solid rgba(255, 215, 0, 0.3)",
-          bgcolor: compact ? "transparent" : "rgba(0,0,0,0.35)",
-          minHeight: compact ? 0 : { xs: "50vw", md: showInlinePopup ? 420 : 480 },
+          border: "1px solid rgba(255, 215, 0, 0.3)",
+          bgcolor: "rgba(0,0,0,0.35)",
+          minHeight: { xs: "50vw", md: showInlinePopup ? 420 : 480 },
           cursor: "default",
         }}
       >
@@ -313,7 +310,7 @@ export function UsaChapterActivityMap({
             bottom: { xs: 8, md: 12 },
             left: { xs: 8, md: 12 },
             zIndex: 2,
-            display: compact ? "none" : "flex",
+            display: "flex",
             flexDirection: "column",
             gap: { xs: 0.25, md: 0.5 },
             bgcolor: "rgba(28,26,26,0.92)",
@@ -374,7 +371,7 @@ export function UsaChapterActivityMap({
               display: "flex",
               flexDirection: showInlinePopup ? { xs: "column", md: "row" } : "column",
               alignItems: "stretch",
-              minHeight: compact ? 0 : { xs: "50vw", md: showInlinePopup ? 380 : 440 },
+              minHeight: { xs: "50vw", md: showInlinePopup ? 380 : 440 },
             }}
           >
             <Box
@@ -394,7 +391,7 @@ export function UsaChapterActivityMap({
                   height: "auto",
                   maxHeight: showInlinePopup ? "min(62vh, 480px)" : "min(74vh, 520px)",
                   display: "block",
-                  touchAction: compact ? "pan-y" : "none",
+                  touchAction: "none",
                 }}
               >
                 <ZoomableGroup
@@ -404,10 +401,8 @@ export function UsaChapterActivityMap({
                       ? mapView.center
                       : DEFAULT_MAP_VIEW.center
                   }
-                  minZoom={compact ? 1 : 0.5}
+                  minZoom={0.5}
                   maxZoom={8}
-                  // The page must keep scrolling when the pointer is over the thumbnail.
-                  filterZoomEvent={compact ? () => false : undefined}
                   onMoveEnd={handleMoveEnd}
                 >
                   <Geographies geography={geography}>
@@ -514,7 +509,7 @@ export function UsaChapterActivityMap({
 
       <Box
         sx={{
-          display: compact ? "none" : "flex",
+          display: "flex",
           flexWrap: "wrap",
           gap: 1.5,
           alignItems: "center",

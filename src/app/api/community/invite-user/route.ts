@@ -210,7 +210,7 @@ export async function POST(req: Request) {
             validateemail_url: "",
             gathering_title: "",
             gathering_url: "",
-            app_name: "FlashPoint Army Chapters Command Center",
+            app_name: "Flashpoint Dashboard",
           },
           { triggeredByUserId: caller.id }
         );

@@ -41,7 +41,7 @@ export async function POST(req: Request) {
       user_email: normalized,
       resetpassword_url: resetUrl,
       validateemail_url: "",
-      app_name: "FlashPoint Army Chapters Command Center",
+      app_name: "Flashpoint Dashboard",
     });
 
     return NextResponse.json({ ok: true });

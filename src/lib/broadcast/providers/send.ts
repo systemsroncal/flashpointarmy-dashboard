@@ -45,7 +45,7 @@ async function sendViaBrevo(payload: SendEmailPayload): Promise<void> {
   const key = process.env.BREVO_API_KEY?.trim();
   if (!key) throw new Error("BREVO_API_KEY is not configured.");
   const fromEmail = process.env.BREVO_FROM_EMAIL?.trim() || process.env.SMTP_FROM?.trim();
-  const fromName = process.env.BREVO_FROM_NAME?.trim() || "FlashPoint Army Chapters Command Center";
+  const fromName = process.env.BREVO_FROM_NAME?.trim() || "Flashpoint Dashboard";
   if (!fromEmail) throw new Error("Set BREVO_FROM_EMAIL or SMTP_FROM for the sender address.");
 
   const res = await fetch("https://api.brevo.com/v3/smtp/email", {
@@ -73,7 +73,7 @@ async function sendViaSendGrid(payload: SendEmailPayload): Promise<void> {
   const key = process.env.SENDGRID_API_KEY?.trim();
   if (!key) throw new Error("SENDGRID_API_KEY is not configured.");
   const fromEmail = process.env.SENDGRID_FROM_EMAIL?.trim() || process.env.SMTP_FROM?.trim();
-  const fromName = process.env.SENDGRID_FROM_NAME?.trim() || "FlashPoint Army Chapters Command Center";
+  const fromName = process.env.SENDGRID_FROM_NAME?.trim() || "Flashpoint Dashboard";
   if (!fromEmail) throw new Error("Set SENDGRID_FROM_EMAIL or SMTP_FROM for the sender address.");
 
   const res = await fetch("https://api.sendgrid.com/v3/mail/send", {
@@ -103,7 +103,7 @@ async function sendViaMailchimpTransactional(payload: SendEmailPayload): Promise
   if (!key) throw new Error("MAILCHIMP_TRANSACTIONAL_API_KEY is not configured.");
   const fromEmail =
     process.env.MAILCHIMP_FROM_EMAIL?.trim() || process.env.SMTP_FROM?.trim();
-  const fromName = process.env.MAILCHIMP_FROM_NAME?.trim() || "FlashPoint Army Chapters Command Center";
+  const fromName = process.env.MAILCHIMP_FROM_NAME?.trim() || "Flashpoint Dashboard";
   if (!fromEmail) throw new Error("Set MAILCHIMP_FROM_EMAIL or SMTP_FROM for the sender address.");
 
   const res = await fetch("https://mandrillapp.com/api/1.0/messages/send", {

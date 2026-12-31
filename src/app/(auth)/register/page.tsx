@@ -107,7 +107,7 @@ export default function RegisterPage() {
 
       setMessage("Account created. Redirecting…");
       router.refresh();
-      router.push("/dashboard/home");
+      router.push("/dashboard");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not complete registration.");
     } finally {

@@ -10,7 +10,7 @@ export type BroadcastShortcodes = EmailShortcodes;
 export function replaceShortcodes(input: string, shortcodes: BroadcastShortcodes): string {
   const all: BroadcastShortcodes = {
     current_year: String(new Date().getFullYear()),
-    app_name: "FlashPoint Army Chapters Command Center",
+    app_name: "Flashpoint Dashboard",
     ...shortcodes,
   };
   return input.replace(/\{([a-zA-Z0-9_]+)\}/g, (_m, key: string) => {

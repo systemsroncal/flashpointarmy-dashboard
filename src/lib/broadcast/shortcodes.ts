@@ -18,6 +18,6 @@ export function shortcodesForRecipient(r: BroadcastRecipient): BroadcastShortcod
     user_email: r.email ?? "",
     user_phone: r.phone ?? "",
     chapter_name: r.chapterName ?? "",
-    app_name: "FlashPoint Army Chapters Command Center",
+    app_name: "Flashpoint Dashboard",
   };
 }
