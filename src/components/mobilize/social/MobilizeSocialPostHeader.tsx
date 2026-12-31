@@ -36,6 +36,8 @@ type Props = {
   viewerUserId?: string;
   /** When set, the profile header shows a back arrow to this in-app path. */
   profileReturnTo?: string | null;
+  /** Category pill next to the name (Poll, Prayer Request…). */
+  categoryBadge?: { label: string; color: string } | null;
 };
 
 function formatRelativeTime(iso: string): string {
@@ -95,6 +97,7 @@ export function MobilizeSocialPostHeader({
   roleLabel,
   viewerUserId,
   profileReturnTo,
+  categoryBadge,
 }: Props) {
   const avatarSize = size === "sm" ? 32 : 44;
   const profileHref = mobilizeMemberProfileHref(author.id, profileReturnTo);
@@ -175,6 +178,23 @@ export function MobilizeSocialPostHeader({
               <VerifiedUserBadge size={size === "sm" ? 18 : 20} verifiedAt={author.verified_at} />
             ) : null}
           </Box>
+          {categoryBadge ? (
+            <Box
+              component="span"
+              sx={{
+                px: "7px",
+                borderRadius: "4px",
+                bgcolor: categoryBadge.color,
+                color: "#fff",
+                fontSize: "0.75rem",
+                fontWeight: 500,
+                lineHeight: "19px",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {categoryBadge.label}
+            </Box>
+          ) : null}
           {!isOwn && !following ? (
             <Button
               size="small"

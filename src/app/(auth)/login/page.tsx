@@ -15,7 +15,7 @@ import { Suspense, useState } from "react";
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectTo = searchParams.get("redirect") ?? "/dashboard";
+  const redirectTo = searchParams.get("redirect") ?? "/dashboard/home";
   const sessionReason = searchParams.get("reason");
   const passwordUpdated = searchParams.get("password_updated") === "1";
   const [email, setEmail] = useState("");

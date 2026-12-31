@@ -28,6 +28,8 @@ type Props = {
   tone?: "light" | "dark";
   /** When true, omits outer border/margin (parent provides footer row). */
   embedded?: boolean;
+  /** Dashboard home: filled colour icons with the count always visible. */
+  appearance?: "default" | "home";
 };
 
 export function MobilizeSocialReactionBar({
@@ -41,12 +43,56 @@ export function MobilizeSocialReactionBar({
   disabled,
   tone = "light",
   embedded = false,
+  appearance = "default",
 }: Props) {
   const isDark = tone === "dark";
   const muted = isDark ? "#8b98a5" : "rgba(0,0,0,0.55)";
   const accent = isDark ? "#6eb5ff" : "#1877f2";
   const liked = reactions.viewer_reaction === "like";
   const loved = reactions.viewer_reaction === "love";
+
+  if (appearance === "home") {
+    const items = [
+      { key: "like", label: "Like", icon: "/home/like.svg", w: 20, h: 20, count: reactions.like, active: liked, onClick: onToggleLike },
+      { key: "love", label: "Love", icon: "/home/love.svg", w: 21, h: 17, count: reactions.love, active: loved, onClick: onToggleLove },
+      { key: "comments", label: "Comments", icon: "/home/comment.svg", w: 18, h: 16, count: commentCount, active: false, onClick: onToggleComments },
+    ];
+    return (
+      <Box sx={{ display: "flex", alignItems: "center", gap: { xs: "14px", sm: "22px" } }}>
+        {items.map((item) => (
+          <Box
+            key={item.key}
+            component="button"
+            type="button"
+            disabled={disabled}
+            onClick={item.onClick}
+            aria-label={`${item.label} (${item.count})`}
+            aria-pressed={item.key === "comments" ? undefined : item.active}
+            aria-expanded={item.key === "comments" ? commentsOpen : undefined}
+            sx={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "5px",
+              p: 0,
+              minHeight: 28,
+              border: "none",
+              bgcolor: "transparent",
+              cursor: "pointer",
+              font: "inherit",
+              fontSize: "0.95rem",
+              fontWeight: item.active ? 700 : 400,
+              color: item.active ? "#111827" : "#6b7280",
+              "&:hover": { color: "#111827" },
+              "&:focus-visible": { outline: "2px solid #2563eb", outlineOffset: 2, borderRadius: "4px" },
+            }}
+          >
+            <Box component="img" src={item.icon} alt="" sx={{ width: item.w, height: item.h, display: "block" }} />
+            {item.count}
+          </Box>
+        ))}
+      </Box>
+    );
+  }
 
   return (
     <Box

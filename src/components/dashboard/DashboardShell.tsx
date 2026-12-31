@@ -3,6 +3,7 @@
 import AdjustIcon from "@mui/icons-material/Adjust";
 import TimelineIcon from "@mui/icons-material/Timeline";
 import CampaignIcon from "@mui/icons-material/Campaign";
+import NewspaperOutlinedIcon from "@mui/icons-material/NewspaperOutlined";
 import ExpandLessIcon from "@mui/icons-material/ExpandLess";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import EventIcon from "@mui/icons-material/Event";
@@ -19,6 +20,7 @@ import AdminPanelSettingsIcon from "@mui/icons-material/AdminPanelSettings";
 import MilitaryTechIcon from "@mui/icons-material/MilitaryTech";
 import PeopleIcon from "@mui/icons-material/People";
 import DashboardOutlinedIcon from "@mui/icons-material/DashboardOutlined";
+import HomeOutlinedIcon from "@mui/icons-material/HomeOutlined";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import FactCheckOutlinedIcon from "@mui/icons-material/FactCheckOutlined";
 import NoteOutlinedIcon from "@mui/icons-material/NoteOutlined";
@@ -331,6 +333,12 @@ const PEOPLE_NAV: NavItem[] = [
 
 const NAV: NavItem[] = [
   {
+    label: "Home",
+    href: "/dashboard/home",
+    module: MODULE_SLUGS.communications,
+    icon: <HomeOutlinedIcon />,
+  },
+  {
     label: "Feed",
     href: MOBILIZE_HOME_HREF,
     module: MODULE_SLUGS.movilization,
@@ -348,6 +356,12 @@ const NAV: NavItem[] = [
     href: "/dashboard/notifications",
     module: MODULE_SLUGS.communications,
     icon: <CampaignIcon />,
+  },
+  {
+    label: "News",
+    href: "/dashboard/news",
+    module: MODULE_SLUGS.communications,
+    icon: <NewspaperOutlinedIcon />,
   },
   {
     label: "Training",
@@ -674,6 +688,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     userId: user.id,
     viewerUserIds: mobilizeViewerUserIds,
   };
+  /** Landing page uses a light surface and a white header. */
+  const isHomeLanding = pathname === "/dashboard/home";
   const isMobilize =
     pathname.startsWith(MOBILIZE_PREFIX) &&
     canAccessMobilizeModule(user.role_names, mobilizeViewerRoles, mobilizeAccessOpts);
@@ -776,7 +792,11 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       return canSeeMobilizeNavItem(user.role_names, mobilizeViewerRoles, mobilizeAccessOpts);
     }
     /** Dashboard announcements: all signed-in users (not gated by communications module). */
-    if (item.href === "/dashboard/notifications") {
+    if (
+      item.href === "/dashboard/notifications" ||
+      item.href === "/dashboard/news" ||
+      item.href === "/dashboard/home"
+    ) {
       return true;
     }
     if (!isNavModuleAllowedForRoles(item.module, user.role_names)) {
@@ -1230,7 +1250,10 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                     alignItems: "center",
                     justifyContent: "flex-start",
                     gap: 0.5,
-                    "&.Mui-selected": NAV_SELECTED_SX,
+                    "&.Mui-selected":
+                      item.href === "/dashboard/news"
+                        ? { bgcolor: "#2b2300", borderLeft: "3px solid #fc0" }
+                        : NAV_SELECTED_SX,
                   }}
                 >
                   <ListItemIcon
@@ -1260,6 +1283,23 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                     }}
                   />
                   {item.href === "/dashboard/notifications" ? <NotificationsDrawerUnreadCount /> : null}
+                  {item.href === "/dashboard/news" ? (
+                    <Box
+                      component="span"
+                      sx={{
+                        ml: "auto",
+                        bgcolor: "#fc0",
+                        color: "#181718",
+                        fontWeight: 800,
+                        fontSize: 12,
+                        lineHeight: "18px",
+                        px: 0.8,
+                        borderRadius: "6px",
+                      }}
+                    >
+                      New
+                    </Box>
+                  ) : null}
                 </ListItemButton>
               </ListItem>
               {afterFeedGroups}
@@ -1689,7 +1729,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         sx={{
           top: maintenanceTop,
           zIndex: (t) => t.zIndex.drawer + 1,
-          ...(mobileModuleTitleHeader
+          ...(mobileModuleTitleHeader || isHomeLanding
             ? {
                 bgcolor: "#fff",
                 color: "#0d0d0d",
@@ -1728,7 +1768,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                 }),
           width: { xs: "100%", md: `calc(100% - ${appBarShift}px)` },
           ml: { md: `${appBarShift}px` },
-          color: mobileModuleTitleHeader
+          color: mobileModuleTitleHeader || isHomeLanding
             ? "#0d0d0d"
             : mobilizeAppBarTransparent
               ? mobilizeToolbarOnLightSurface
@@ -1747,7 +1787,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                 easing: theme.transitions.easing.sharp,
                 duration: theme.transitions.duration.enteringScreen,
               }),
-          "& .MuiIconButton-root": mobileModuleTitleHeader
+          "& .MuiIconButton-root": mobileModuleTitleHeader || isHomeLanding
             ? {
                 color: "rgba(0,0,0,0.88)",
                 "&:hover": { bgcolor: "rgba(0,0,0,0.06)" },
@@ -1791,7 +1831,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                   },
                 }
             : undefined,
-          "& .MuiBadge-root .MuiSvgIcon-root": mobileModuleTitleHeader
+          "& .MuiBadge-root .MuiSvgIcon-root": mobileModuleTitleHeader || isHomeLanding
             ? { color: "rgba(0,0,0,0.88)" }
             : mobilizeAppBarTransparent
             ? {
@@ -1925,6 +1965,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             <DashboardGlobalSearch
               lightSurface={
                 mobileModuleTitleHeader ||
+                isHomeLanding ||
                 (mobilizeAppBarTransparent && mobilizeToolbarOnLightSurface)
               }
             />
@@ -2027,7 +2068,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               }
             : isMobilize
               ? { bgcolor: SOCIAL_HUB_LIGHT_BG, color: "#0d0d0d" }
-              : { color: "grey.100" }),
+              : isHomeLanding
+                ? { bgcolor: "#f9fafb", color: "#111827" }
+                : { color: "grey.100" }),
           transition: theme.transitions.create("margin", {
             easing: theme.transitions.easing.sharp,
             duration: theme.transitions.duration.enteringScreen,

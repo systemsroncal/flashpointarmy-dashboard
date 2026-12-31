@@ -78,7 +78,11 @@ export async function POST(req: Request, ctx: Ctx) {
     content_html?: string;
     comments_policy?: string;
     image_urls?: unknown;
+    post_category?: string;
   };
+  const category = ["poll", "prayer_request", "answered_prayer"].includes(body.post_category ?? "")
+    ? body.post_category
+    : null;
   const normalized = normalizeFeedContent(body);
   const lengthError = validateMobilizeFeedPostLength(normalized.content);
   if (lengthError) return NextResponse.json({ error: lengthError }, { status: 400 });
@@ -101,18 +105,20 @@ export async function POST(req: Request, ctx: Ctx) {
     comments_policy = body.comments_policy === "leaders_only" ? "leaders_only" : "everyone";
   }
 
-  const { data, error } = await auth.admin
-    .from("mobilize_group_messages")
-    .insert({
-      group_id: id,
-      author_id: auth.userId,
-      content,
-      content_html,
-      comments_policy,
-      image_urls,
-    })
-    .select("*")
-    .single();
+  const row: Record<string, unknown> = {
+    group_id: id,
+    author_id: auth.userId,
+    content,
+    content_html,
+    comments_policy,
+    image_urls,
+  };
+  if (category) row.post_category = category;
+  let { data, error } = await auth.admin.from("mobilize_group_messages").insert(row).select("*").single();
+  if (error && category && /post_category/i.test(error.message)) {
+    delete row.post_category;
+    ({ data, error } = await auth.admin.from("mobilize_group_messages").insert(row).select("*").single());
+  }
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 

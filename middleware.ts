@@ -52,7 +52,7 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  if (path.startsWith("/dashboard") && !user) {
+  if ((path.startsWith("/dashboard") || path.startsWith("/news")) && !user) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.searchParams.set("redirect", path);
