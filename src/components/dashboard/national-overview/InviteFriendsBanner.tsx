@@ -4,8 +4,7 @@ import { Box, Stack } from "@mui/material";
 import { useEffect, useState, type TransitionEvent } from "react";
 import { ChapterInviteShareDialog } from "./ChapterInviteShareDialog";
 
-export const INVITE_FRIENDS_BANNER_URL =
-  "https://fparmychapters.com/wp-content/uploads/2026/07/invite-FP.png";
+export const INVITE_FRIENDS_BANNER_URL = "/home/invite-friends-banner.webp";
 
 export const NINE_K_USERS_BANNER_URL =
   "https://fparmychapters.com/wp-content/uploads/2026/08/9k-users-banner-img.png";
@@ -24,7 +23,7 @@ type Slide = {
 const ALL_SLIDES: Slide[] = [
   {
     url: INVITE_FRIENDS_BANNER_URL,
-    alt: "Invite friends — Let's reach 20k members together",
+    alt: "Invite friends — Let's reach 50k members together",
     opensShareDialog: true,
   },
   {

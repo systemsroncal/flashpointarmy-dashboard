@@ -116,7 +116,7 @@ export async function POST(req: Request) {
           gathering_url: gatheringUrl,
           resetpassword_url: "",
           validateemail_url: "",
-          app_name: "Flashpoint Dashboard",
+          app_name: "FlashPoint Army Chapters Command Center",
         },
         { triggeredByUserId: user.id }
       );

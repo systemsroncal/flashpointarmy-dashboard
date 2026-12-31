@@ -9,6 +9,7 @@ import { resolveMobilizeMobileHeaderTitle } from "@/lib/mobilize/mobilize-mobile
 
 /** Longest-prefix wins; paths must not include dynamic segments beyond segment. */
 const DASHBOARD_MOBILE_TITLES: { prefix: string; title: string }[] = [
+  { prefix: "/dashboard/home", title: "Home" },
   { prefix: "/dashboard/notifications", title: "Mission Updates" },
   { prefix: "/dashboard/training", title: "Training" },
   { prefix: "/dashboard/gatherings", title: "Events" },

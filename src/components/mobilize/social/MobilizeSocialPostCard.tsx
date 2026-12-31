@@ -11,7 +11,7 @@ import {
   type MobilizePostManageProps,
 } from "@/components/mobilize/social/MobilizePostCardTopActions";
 import { MobilizeSocialReactionBar } from "@/components/mobilize/social/MobilizeSocialReactionBar";
-import type { UnifiedFeedPost } from "@/lib/mobilize/social/feed-types";
+import type { FeedPostCategory, UnifiedFeedPost } from "@/lib/mobilize/social/feed-types";
 import { bookmarkRefFromPost } from "@/lib/mobilize/social/bookmark-ref";
 import { mobilizeGroupDetailHref } from "@/lib/mobilize/group-detail-tabs";
 import type { ReactionType } from "@/lib/mobilize/social/reaction-summary";
@@ -21,6 +21,9 @@ import {
   TRUTH_HUB_TEXT_MUTED,
 } from "@/lib/mobilize/social/social-hub-surface";
 import { mobilizeGroupFeedPostCardSx } from "@/lib/mobilize/mobilize-ui-surface";
+import BookmarkBorderOutlinedIcon from "@mui/icons-material/BookmarkBorderOutlined";
+import BookmarkIcon from "@mui/icons-material/Bookmark";
+import ShareIcon from "@mui/icons-material/Share";
 import ShareOutlinedIcon from "@mui/icons-material/ShareOutlined";
 import { splitHtmlLinkPreviews } from "@/lib/mobilize/social/link-preview";
 import PushPinIcon from "@mui/icons-material/PushPin";
@@ -44,6 +47,12 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { applyReactionToggle } from "@/lib/mobilize/social/reaction-summary";
 
+const CATEGORY_BADGES: Record<FeedPostCategory, { label: string; color: string }> = {
+  poll: { label: "Poll", color: "#939393" },
+  prayer_request: { label: "Prayer Request", color: "#8426dc" },
+  answered_prayer: { label: "Answered Prayer", color: "#15803d" },
+};
+
 type CommentConfig = {
   commentsUrl: string;
   commentReactionUrl: (commentId: string) => string;
@@ -60,7 +69,7 @@ type Props = {
   onReactionChange?: (reactions: UnifiedFeedPost["reactions"]) => void;
   surface?: "light" | "dark";
   /** Inline row inside a shared group feed card (divider between posts). */
-  layout?: "card" | "groupFeedList" | "groupFeedCard";
+  layout?: "card" | "groupFeedList" | "groupFeedCard" | "homeFeed";
   authorRoleLabel?: string;
   viewerAvatarUrl?: string | null;
   viewerDisplayName?: string | null;
@@ -103,6 +112,7 @@ export function MobilizeSocialPostCard({
   const isDark = surface === "dark";
   const isGroupFeedList = layout === "groupFeedList";
   const isGroupFeedCard = layout === "groupFeedCard";
+  const isHomeFeed = layout === "homeFeed";
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const here = `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ""}`;
@@ -111,8 +121,9 @@ export function MobilizeSocialPostCard({
   const [commentCount, setCommentCount] = useState(post.comment_count);
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up("md"));
-  const [commentsOpen, setCommentsOpen] = useState(true);
-  const commentsVisible = isDesktop || commentsOpen;
+  // The home feed keeps comments folded behind the comment button.
+  const [commentsOpen, setCommentsOpen] = useState(!isHomeFeed);
+  const commentsVisible = (isDesktop && !isHomeFeed) || commentsOpen;
   const [bookmarked, setBookmarked] = useState(initiallyBookmarked || Boolean(post.viewer_bookmarked));
   const [bookmarkBusy, setBookmarkBusy] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
@@ -216,6 +227,20 @@ export function MobilizeSocialPostCard({
         boxShadow: isGroupFeedList || isGroupFeedCard || isDark ? "none" : "0 1px 2px rgba(0,0,0,0.06)",
         color: isDark ? TRUTH_HUB_TEXT : undefined,
         overflow: "visible",
+        ...(isHomeFeed
+          ? {
+              mb: 0,
+              border: "none",
+              borderRadius: "18px",
+              bgcolor: "#fff",
+              boxShadow: "0 0 7.5px rgba(0,0,0,0.25)",
+              "& .mobilize-feed-html, & .mobilize-feed-plain": {
+                fontSize: "max(15px, calc(17.7 * var(--u, 1px)))",
+                lineHeight: 1.42,
+              },
+              color: "#1f2937",
+            }
+          : {}),
         "&:last-child": isGroupFeedList ? { borderBottom: "none" } : undefined,
       }}
     >
@@ -226,6 +251,8 @@ export function MobilizeSocialPostCard({
                 ...mobilizeGroupFeedPostCardSx,
                 "&:last-child": { pb: { xs: 1, sm: 2 }, mb: 0 },
               }
+            : isHomeFeed
+              ? { p: { xs: "16px", sm: "19px 20px 12px" }, "&:last-child": { pb: "12px" } }
             : {
                 p: { xs: 1, sm: 2 },
                 "&:last-child": { pb: { xs: 1, sm: 2 } },
@@ -261,11 +288,12 @@ export function MobilizeSocialPostCard({
               roleLabel={authorRoleLabel}
               viewerUserId={viewerUserId}
               profileReturnTo={groupPostProfileReturn}
+              categoryBadge={post.post_category ? CATEGORY_BADGES[post.post_category] : null}
             />
           </Box>
           <MobilizePostCardTopActions
             tone={surface}
-            showBookmark={Boolean(bookmarkRef)}
+            showBookmark={Boolean(bookmarkRef) && !isHomeFeed}
             bookmarked={bookmarked}
             bookmarkBusy={bookmarkBusy}
             onToggleBookmark={bookmarkRef ? () => void toggleBookmark() : undefined}
@@ -319,6 +347,7 @@ export function MobilizeSocialPostCard({
               sx={{
                 mt: { xs: 0.5, sm: 1.25 },
                 pt: 0,
+                ...(isHomeFeed ? { mt: "14px", pt: "12px", borderTop: "1px solid #d9dce1" } : {}),
               }}
             >
               <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -329,7 +358,8 @@ export function MobilizeSocialPostCard({
                   onToggleLove={() => void setReaction(reactions.viewer_reaction === "love" ? null : "love")}
                   onToggleComments={() => setCommentsOpen((v) => !v)}
                   commentsOpen={commentsOpen}
-                  commentToggleDisabled={isDesktop}
+                  commentToggleDisabled={isDesktop && !isHomeFeed}
+                  appearance={isHomeFeed ? "home" : "default"}
                   tone={surface}
                   embedded
                 />
@@ -341,10 +371,25 @@ export function MobilizeSocialPostCard({
                       size="small"
                       onClick={() => setShareOpen(true)}
                       aria-label="Share post"
-                      sx={{ color: isDark ? TRUTH_HUB_TEXT_MUTED : undefined }}
+                      sx={{ color: isDark ? TRUTH_HUB_TEXT_MUTED : isHomeFeed ? "#4b5563" : undefined }}
                     >
-                      <ShareOutlinedIcon fontSize="small" />
+                      {isHomeFeed ? <ShareIcon fontSize="small" /> : <ShareOutlinedIcon fontSize="small" />}
                     </IconButton>
+                  </Tooltip>
+                ) : null}
+                {isHomeFeed && bookmarkRef ? (
+                  <Tooltip title={bookmarked ? "Unsave" : "Save"}>
+                    <span>
+                      <IconButton
+                        size="small"
+                        disabled={bookmarkBusy}
+                        onClick={() => void toggleBookmark()}
+                        aria-label={bookmarked ? "Unsave post" : "Save post"}
+                        sx={{ color: bookmarked ? "#1877f2" : "#4b5563" }}
+                      >
+                        {bookmarked ? <BookmarkIcon fontSize="small" /> : <BookmarkBorderOutlinedIcon fontSize="small" />}
+                      </IconButton>
+                    </span>
                   </Tooltip>
                 ) : null}
               </Stack>

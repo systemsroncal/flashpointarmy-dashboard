@@ -14,7 +14,7 @@ type OtpMailInput = {
 export async function sendOtpEmail({
   email,
   otp,
-  appName = "Flashpoint Dashboard",
+  appName = "FlashPoint Army Chapters Command Center",
   userFullname,
 }: OtpMailInput) {
   await sendTemplatedEmail(
